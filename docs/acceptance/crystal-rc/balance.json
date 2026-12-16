@@ -1,0 +1,1343 @@
+{
+  "release_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "rules_sha256": "d3b8e97f1de4283bf731fa6af32a94c7527d4f47c2ef150d24a6064074fc1b5d",
+  "scope": "30 Hz logic, no protection in balance or input comparisons. Synthetic steering and immediate drafting, not human difficulty or device performance.",
+  "early_draft_experiment": {
+    "seeds_per_loadout": 10000,
+    "before": {
+      "needler": {
+        "hands": 200,
+        "allRisk": 48,
+        "allEpic": 37,
+        "noCore": 0
+      },
+      "scatter_cannon": {
+        "hands": 190,
+        "allRisk": 71,
+        "allEpic": 29,
+        "noCore": 0
+      },
+      "rail_lance": {
+        "hands": 200,
+        "allRisk": 51,
+        "allEpic": 33,
+        "noCore": 0
+      }
+    },
+    "after": {
+      "needler": {
+        "hands": 180,
+        "allRisk": 0,
+        "allEpic": 22,
+        "noCore": 0
+      },
+      "scatter_cannon": {
+        "hands": 180,
+        "allRisk": 0,
+        "allEpic": 9,
+        "noCore": 0
+      },
+      "rail_lance": {
+        "hands": 180,
+        "allRisk": 0,
+        "allEpic": 15,
+        "noCore": 0
+      }
+    }
+  },
+  "tuning_before_long_run_fixes": {
+    "cpu_binary_sha256": "9c331865bcb91f53ad4f1e57efb509936e2995f9aac52439394048b9bbeb47bb",
+    "completed": 1728,
+    "fresh_subset_completed": 576,
+    "scenarios": "6 run settings on the same 32 seeds. Three fresh groups use 32 other seeds. Cases within each group have 100 HP and one of two priorities. The window ends at 210 seconds.",
+    "changes": {
+      "cohort0": "initial",
+      "healing3": "heal 4 to 3",
+      "cadence1": "scatter cooldown .47 to .38, rail windup .48 to .38 and cooldown .16 to .12",
+      "heavyPenalty": "Heavy rate .72 to .80",
+      "pacedHeal": "cadence + heal",
+      "pacedWeighted": "cadence + heal + Heavy",
+      "freshOriginal": "initial",
+      "freshPaced": "cadence + heal",
+      "freshWeighted": "cadence + heal + Heavy"
+    },
+    "columns": [
+      "loadout-policy",
+      "reached_180_of_32",
+      "reached_210_of_32",
+      "median_kills",
+      "median_healed_hp"
+    ],
+    "runs": {
+      "cohort0": [
+        [
+          "needler-damage",
+          32,
+          30,
+          253.5,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          57.0
+        ],
+        [
+          "scatter-damage",
+          21,
+          4,
+          191.5,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          29,
+          19,
+          224.0,
+          151.5
+        ],
+        [
+          "rail-damage",
+          13,
+          4,
+          137.0,
+          0.0
+        ],
+        [
+          "rail-utility",
+          24,
+          12,
+          182.0,
+          95.5
+        ]
+      ],
+      "healing3": [
+        [
+          "needler-damage",
+          32,
+          30,
+          253.5,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          54.0
+        ],
+        [
+          "scatter-damage",
+          20,
+          3,
+          185.0,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          27,
+          16,
+          218.5,
+          134.5
+        ],
+        [
+          "rail-damage",
+          13,
+          4,
+          137.0,
+          0.0
+        ],
+        [
+          "rail-utility",
+          23,
+          9,
+          176.0,
+          54.166
+        ]
+      ],
+      "cadence1": [
+        [
+          "needler-damage",
+          32,
+          30,
+          253.5,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          57.0
+        ],
+        [
+          "scatter-damage",
+          30,
+          9,
+          223.0,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          32,
+          24,
+          240.5,
+          146.5
+        ],
+        [
+          "rail-damage",
+          24,
+          8,
+          183.5,
+          0.0
+        ],
+        [
+          "rail-utility",
+          28,
+          19,
+          217.0,
+          78.0
+        ]
+      ],
+      "heavyPenalty": [
+        [
+          "needler-damage",
+          32,
+          32,
+          255.0,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          38.0
+        ],
+        [
+          "scatter-damage",
+          25,
+          9,
+          208.0,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          29,
+          23,
+          230.0,
+          154.5
+        ],
+        [
+          "rail-damage",
+          22,
+          5,
+          162.5,
+          0.0
+        ],
+        [
+          "rail-utility",
+          27,
+          12,
+          194.5,
+          96.5
+        ]
+      ],
+      "pacedHeal": [
+        [
+          "needler-damage",
+          32,
+          30,
+          253.5,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          54.0
+        ],
+        [
+          "scatter-damage",
+          30,
+          7,
+          214.0,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          32,
+          17,
+          237.0,
+          134.5
+        ],
+        [
+          "rail-damage",
+          24,
+          8,
+          183.5,
+          0.0
+        ],
+        [
+          "rail-utility",
+          28,
+          18,
+          217.0,
+          58.5
+        ]
+      ],
+      "pacedWeighted": [
+        [
+          "needler-damage",
+          32,
+          32,
+          255.0,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.0,
+          35.0
+        ],
+        [
+          "scatter-damage",
+          29,
+          11,
+          247.5,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          32,
+          20,
+          239.0,
+          117.5
+        ],
+        [
+          "rail-damage",
+          31,
+          12,
+          204.0,
+          0.0
+        ],
+        [
+          "rail-utility",
+          30,
+          22,
+          224.0,
+          55.0
+        ]
+      ],
+      "freshOriginal": [
+        [
+          "needler-damage",
+          32,
+          31,
+          254.0,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.5,
+          49.0
+        ],
+        [
+          "scatter-damage",
+          18,
+          5,
+          181.5,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          30,
+          22,
+          226.5,
+          184.0
+        ],
+        [
+          "rail-damage",
+          9,
+          2,
+          124.0,
+          0.0
+        ],
+        [
+          "rail-utility",
+          25,
+          14,
+          195.0,
+          83.0
+        ]
+      ],
+      "freshPaced": [
+        [
+          "needler-damage",
+          32,
+          31,
+          254.0,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          244.5,
+          40.5
+        ],
+        [
+          "scatter-damage",
+          25,
+          8,
+          215.5,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          31,
+          20,
+          242.5,
+          142.0
+        ],
+        [
+          "rail-damage",
+          26,
+          6,
+          170.5,
+          0.0
+        ],
+        [
+          "rail-utility",
+          31,
+          14,
+          209.0,
+          47.0
+        ]
+      ],
+      "freshWeighted": [
+        [
+          "needler-damage",
+          32,
+          32,
+          254.5,
+          0.0
+        ],
+        [
+          "needler-utility",
+          32,
+          32,
+          246.0,
+          36.5
+        ],
+        [
+          "scatter-damage",
+          28,
+          7,
+          238.5,
+          0.0
+        ],
+        [
+          "scatter-utility",
+          31,
+          20,
+          245.0,
+          141.5
+        ],
+        [
+          "rail-damage",
+          31,
+          9,
+          209.5,
+          0.0
+        ],
+        [
+          "rail-utility",
+          32,
+          21,
+          222.0,
+          45.5
+        ]
+      ]
+    }
+  },
+  "protected_diagnostics": {
+    "seed": 42,
+    "fixed_hz": 30,
+    "monitored_gameplay_seconds": 1800,
+    "note": "Protected synthetic crowd replay. CPU time is for update() only, under variable load. RC7 short-circuit optimization preserved event streams at 480 and 1800 seconds. RC8 onward includes a flight behavior change that can alter later play.",
+    "snapshots": {
+      "late6": "RC6 ground constraint only, known wing overlaps",
+      "lateGround": "also fixes hound route",
+      "latePre": "also fixes wing path",
+      "late7": "also short-circuits Boolean obstruction checks",
+      "late8": "also slide Veil Rays out of blocked approaches",
+      "late8solo": "same CPU binary, three identical event files, no concurrent test jobs"
+    },
+    "last_240s_of_480": {
+      "late6": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 51.8843,
+          "p50": 58.257999999999996,
+          "p95": 75.491,
+          "p99": 79.979,
+          "maximum": 97.229
+        },
+        "above_20": 6267,
+        "path_requests": 30764,
+        "path_pct": 95.566
+      },
+      "lateGround": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 0.9143,
+          "p50": 0.505,
+          "p95": 2.322,
+          "p99": 7.293,
+          "maximum": 66.862
+        },
+        "above_20": 13,
+        "path_requests": 114,
+        "path_pct": 1.152
+      },
+      "latePre": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 0.935,
+          "p50": 0.524,
+          "p95": 2.343,
+          "p99": 7.34,
+          "maximum": 66.941
+        },
+        "above_20": 13,
+        "path_requests": 114,
+        "path_pct": 1.148
+      },
+      "late7": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 1.1875,
+          "p50": 0.8975,
+          "p95": 2.863,
+          "p99": 5.218,
+          "maximum": 18.535
+        },
+        "above_20": 0,
+        "path_requests": 114,
+        "path_pct": 1.551
+      },
+      "late8": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 1.4104,
+          "p50": 0.804,
+          "p95": 3.16,
+          "p99": 14.653,
+          "maximum": 23.125
+        },
+        "above_20": 1,
+        "path_requests": 112,
+        "path_pct": 1.473
+      },
+      "late8solo": {
+        "frames": 7200,
+        "cpu_ms": {
+          "avg": 0.9926,
+          "p50": 0.562,
+          "p95": 2.327,
+          "p99": 10.105,
+          "maximum": 19.822
+        },
+        "above_20": 0,
+        "path_requests": 112,
+        "path_pct": 1.485
+      }
+    },
+    "ray_only_experiment": {
+      "note": "Isolated legacy Harrier route, all 14409 ticks including menus and restart. Same pose and event hashes. Reported in process CPU ms.",
+      "measurements": {
+        "baseline": {
+          "samples": 14409.0,
+          "total_cpu_ms": 9588.825,
+          "max_cpu_ms": 66.799,
+          "ge10": 78.0,
+          "ge16": 32.0,
+          "ge20": 19.0,
+          "ge33": 6.0,
+          "p99": 5.151,
+          "p999": 22.924,
+          "t219": 50.254,
+          "t363": 66.799
+        },
+        "single": {
+          "samples": 14409.0,
+          "total_cpu_ms": 6733.537,
+          "max_cpu_ms": 10.063,
+          "ge10": 1.0,
+          "ge16": 0.0,
+          "ge20": 0.0,
+          "ge33": 0.0,
+          "p99": 2.479,
+          "p999": 5.733,
+          "t219": 9.416,
+          "t363": 9.578
+        }
+      }
+    },
+    "latest_1800s": {
+      "time": 1800.0,
+      "run": 1800.0,
+      "director": 1800.0,
+      "hp": 100.0,
+      "kills": 1852,
+      "shots": 7149,
+      "hits": 6725,
+      "picks": 6,
+      "stack": 2,
+      "drops": 3870,
+      "collected": 3824,
+      "expired": 46,
+      "derived": 961,
+      "suppressed": 0,
+      "maxDerived": 5,
+      "capShards": 16,
+      "capUnits": 39,
+      "capEnemy": 55,
+      "capBullet": 16,
+      "capHostile": 14,
+      "capActions": 5,
+      "capCue": 37,
+      "capMarks": 0,
+      "capPending": 15,
+      "capWaiting": 25,
+      "ground": 1167214,
+      "harrier": 139456,
+      "issues": 0,
+      "cueCount": 20555
+    }
+  },
+  "spire_retreat": {
+    "note": "30 Hz CPU camera samples estimate direct visibility, not all possible views. Full runs diverge after intervention. Isolates replay the original positions and headings. A blocked ray may wait if it cannot clear the entire wing profile.",
+    "definitions": {
+      "direct": "visible blocked actor-frames",
+      "max_direct_frames": "longest visible blockage in frames",
+      "max_stuck": "longest blockage including invisible frames",
+      "worst_direct": "visible frames during longest blockage"
+    },
+    "endless_720_seconds": {
+      "before": {
+        "42": {
+          "frames": 21600,
+          "samples": 205528,
+          "stuck": 4170,
+          "max_stuck": 254,
+          "direct": 84,
+          "max_direct_frames": 16,
+          "evades": 0,
+          "evaded_ready": 0,
+          "contacts": 0,
+          "faults": 0,
+          "worst_direct": 5641
+        },
+        "18446744073709551615": {
+          "frames": 21600,
+          "samples": 206315,
+          "stuck": 4222,
+          "max_stuck": 249,
+          "direct": 82,
+          "max_direct_frames": 19,
+          "evades": 0,
+          "evaded_ready": 0,
+          "contacts": 0,
+          "faults": 0,
+          "worst_direct": 13779
+        }
+      },
+      "after": {
+        "42": {
+          "frames": 21600,
+          "samples": 204625,
+          "stuck": 2768,
+          "max_stuck": 127,
+          "direct": 29,
+          "max_direct_frames": 9,
+          "evades": 31,
+          "evaded_ready": 0,
+          "contacts": 0,
+          "faults": 0,
+          "worst_direct": 0
+        },
+        "18446744073709551615": {
+          "frames": 21600,
+          "samples": 206133,
+          "stuck": 2580,
+          "max_stuck": 56,
+          "direct": 38,
+          "max_direct_frames": 8,
+          "evades": 32,
+          "evaded_ready": 0,
+          "contacts": 0,
+          "faults": 0,
+          "worst_direct": 0
+        }
+      }
+    },
+    "original_loci": {
+      "431": {
+        "before": {
+          "initial_blocked_frames": 254,
+          "visible_blocked_frames": 16
+        },
+        "after": {
+          "initial_blocked_frames": 56,
+          "visible_blocked_frames": 0
+        },
+        "post_seconds_to_move_one_metre": {
+          "30": 1.9,
+          "60": 1.91667,
+          "144": 1.91667,
+          "irregular": 2.702
+        }
+      },
+      "151": {
+        "before": {
+          "initial_blocked_frames": 249,
+          "visible_blocked_frames": 52
+        },
+        "after": {
+          "initial_blocked_frames": 56,
+          "visible_blocked_frames": 0
+        },
+        "post_seconds_to_move_one_metre": {
+          "30": 1.9,
+          "60": 1.91667,
+          "144": 1.90972,
+          "irregular": 2.146
+        }
+      }
+    },
+    "displacement_checks": {
+      "total": 96,
+      "moved": 54,
+      "blocked": 42,
+      "released": 96,
+      "refused_during_warning": 96,
+      "safety_failures": 0
+    }
+  },
+  "release_rules_replay": {
+    "cpu_binary_sha256": "2f3ff94f125f3d4e92b039074010c31499347e6944d9a53e76985aeb78555024",
+    "normal_damage_runs": 384,
+    "columns": [
+      "loadout-policy",
+      "reached_180_of_32",
+      "reached_210_of_32",
+      "median_kills",
+      "median_healed_hp"
+    ],
+    "groups": {
+      "pacedWeighted": {
+        "seeds": [
+          "42",
+          "867",
+          "0",
+          "1",
+          "10",
+          "73",
+          "99",
+          "18446744073709551615",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "12",
+          "13",
+          "14",
+          "15",
+          "21",
+          "26",
+          "38",
+          "59",
+          "86",
+          "117",
+          "149",
+          "256",
+          "999",
+          "2039",
+          "4127",
+          "33554432"
+        ],
+        "rows": [
+          [
+            "needler-damage",
+            32,
+            32,
+            256.0,
+            0.0
+          ],
+          [
+            "needler-utility",
+            32,
+            32,
+            243.5,
+            34.0
+          ],
+          [
+            "scatter-damage",
+            29,
+            11,
+            247.0,
+            0.0
+          ],
+          [
+            "scatter-utility",
+            32,
+            22,
+            240.5,
+            123.0
+          ],
+          [
+            "rail-damage",
+            31,
+            12,
+            205.5,
+            0.0
+          ],
+          [
+            "rail-utility",
+            30,
+            23,
+            223.5,
+            55.0
+          ]
+        ],
+        "passed": 192,
+        "matched_openers": 96,
+        "effects": {
+          "ricochet": {
+            "selected": 59,
+            "active": 59,
+            "triggers": 37253
+          },
+          "split_core": {
+            "selected": 92,
+            "active": 92,
+            "triggers": 81406
+          },
+          "heavy_chamber": {
+            "selected": 135,
+            "active": 135,
+            "triggers": 97166
+          },
+          "aftershock": {
+            "selected": 111,
+            "active": 111,
+            "triggers": 28038
+          },
+          "slide_loader": {
+            "selected": 91,
+            "active": 86,
+            "triggers": 434
+          },
+          "airborne_circuit": {
+            "selected": 73,
+            "active": 73,
+            "triggers": 2244
+          },
+          "redline": {
+            "selected": 0,
+            "active": 0,
+            "triggers": 0
+          },
+          "cold_start": {
+            "selected": 71,
+            "active": 40,
+            "triggers": 506
+          },
+          "blood_pickup": {
+            "selected": 109,
+            "active": 108,
+            "triggers": 2139
+          },
+          "last_chamber": {
+            "selected": 53,
+            "active": 20,
+            "triggers": 117
+          },
+          "void_mark": {
+            "selected": 127,
+            "active": 127,
+            "triggers": 22167
+          },
+          "eclipse": {
+            "selected": 67,
+            "active": 60,
+            "triggers": 8256
+          }
+        }
+      },
+      "freshWeighted": {
+        "seeds": [
+          "31",
+          "47",
+          "51",
+          "57",
+          "63",
+          "72",
+          "80",
+          "87",
+          "132",
+          "279",
+          "184",
+          "357",
+          "391",
+          "472",
+          "588",
+          "676",
+          "798",
+          "886",
+          "899",
+          "1024",
+          "2056",
+          "5024",
+          "13611",
+          "84762",
+          "7865431",
+          "19400322",
+          "888888888",
+          "2147483648",
+          "4090000000",
+          "4294967295",
+          "9223372036854775807",
+          "18446744073709551614"
+        ],
+        "rows": [
+          [
+            "needler-damage",
+            32,
+            32,
+            256.0,
+            0.0
+          ],
+          [
+            "needler-utility",
+            32,
+            32,
+            245.5,
+            35.5
+          ],
+          [
+            "scatter-damage",
+            28,
+            10,
+            238.5,
+            0.0
+          ],
+          [
+            "scatter-utility",
+            31,
+            21,
+            245.5,
+            147.0
+          ],
+          [
+            "rail-damage",
+            31,
+            9,
+            209.5,
+            0.0
+          ],
+          [
+            "rail-utility",
+            32,
+            21,
+            220.5,
+            45.5
+          ]
+        ],
+        "passed": 192,
+        "matched_openers": 96,
+        "effects": {
+          "ricochet": {
+            "selected": 48,
+            "active": 48,
+            "triggers": 21779
+          },
+          "split_core": {
+            "selected": 93,
+            "active": 93,
+            "triggers": 73532
+          },
+          "heavy_chamber": {
+            "selected": 138,
+            "active": 138,
+            "triggers": 135333
+          },
+          "aftershock": {
+            "selected": 102,
+            "active": 102,
+            "triggers": 25114
+          },
+          "slide_loader": {
+            "selected": 93,
+            "active": 88,
+            "triggers": 378
+          },
+          "airborne_circuit": {
+            "selected": 88,
+            "active": 88,
+            "triggers": 2750
+          },
+          "redline": {
+            "selected": 0,
+            "active": 0,
+            "triggers": 0
+          },
+          "cold_start": {
+            "selected": 73,
+            "active": 50,
+            "triggers": 536
+          },
+          "blood_pickup": {
+            "selected": 108,
+            "active": 106,
+            "triggers": 1908
+          },
+          "last_chamber": {
+            "selected": 51,
+            "active": 17,
+            "triggers": 85
+          },
+          "void_mark": {
+            "selected": 118,
+            "active": 118,
+            "triggers": 19657
+          },
+          "eclipse": {
+            "selected": 72,
+            "active": 59,
+            "triggers": 6353
+          }
+        }
+      }
+    }
+  },
+  "reaction_and_choice_experiment": {
+    "runs_including_control_repeats": 320,
+    "cpu_probe_sha256": "e955754b1a186d35646205b63d7d38030a802f65390aa3da53605524f75ee3e0",
+    "alternate_second_choice_cpu_probe_sha256": "68056329746e3f5f1fd522b6a55fe247dd7ef6d41175064b56ee13c0c43e4c46",
+    "conditions": "Exact is instant target alignment. Cap limits turning to 240 deg/s, delay adds 150 ms on target change, sway adds seeded yaw/pitch movement. All conditions can identify visible enemies off screen. No participant conclusions.",
+    "second_choice": "Eight seeds eligible for Heavy Chamber II as the second offered choice on Rail. Compare accepting it with taking the best alternative in the same hand. Weapons, controls, enemy AI, damage and all choices before that hand are unchanged.",
+    "packaged_seed42_log_matches": 9,
+    "paired_second_hands": 16,
+    "sampled_seeds": {
+      "series": [
+        "42",
+        "867",
+        "0",
+        "1",
+        "10",
+        "73",
+        "99",
+        "18446744073709551615",
+        "31",
+        "47",
+        "51",
+        "57",
+        "63",
+        "72",
+        "80",
+        "87"
+      ],
+      "second-standard": [
+        "1",
+        "57",
+        "72",
+        "99",
+        "8",
+        "14",
+        "357",
+        "588"
+      ]
+    },
+    "profiles": {
+      "series": {
+        "exact": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            1.7667,
+            4.8333,
+            10.2667
+          ],
+          "median_first_kill_seconds": 1.6667,
+          "six_picks": 48,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 48,
+            "180": 48,
+            "210": 23
+          },
+          "median_shards_at_90s": 15.5
+        },
+        "cap": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            2.1667,
+            5.1667,
+            10.2667
+          ],
+          "median_first_kill_seconds": 1.6667,
+          "six_picks": 41,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 48,
+            "180": 28,
+            "210": 5
+          },
+          "median_shards_at_90s": 17.5
+        },
+        "delay": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            2.4,
+            5.3333,
+            11.4667
+          ],
+          "median_first_kill_seconds": 1.9667,
+          "six_picks": 34,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 45,
+            "180": 17,
+            "210": 2
+          },
+          "median_shards_at_90s": 19.0
+        },
+        "sway": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            2.9,
+            5.7833,
+            11.8333
+          ],
+          "median_first_kill_seconds": 2.4833,
+          "six_picks": 27,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 38,
+            "180": 15,
+            "210": 1
+          },
+          "median_shards_at_90s": 25.5
+        }
+      },
+      "utility": {
+        "exact": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            1.7667,
+            4.8333,
+            10.2667
+          ],
+          "median_first_kill_seconds": 1.6667,
+          "six_picks": 48,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 48,
+            "180": 47,
+            "210": 38
+          },
+          "median_shards_at_90s": 15.5
+        },
+        "sway": {
+          "n": 48,
+          "first_pick_seconds_min_median_max": [
+            2.9,
+            5.7833,
+            11.8333
+          ],
+          "median_first_kill_seconds": 2.4833,
+          "six_picks": 17,
+          "survival": {
+            "45": 48,
+            "90": 48,
+            "135": 33,
+            "180": 8,
+            "210": 1
+          },
+          "median_shards_at_90s": 28.0
+        }
+      },
+      "second-standard": {
+        "exact": {
+          "n": 8,
+          "first_pick_seconds_min_median_max": [
+            2.1667,
+            2.85,
+            6.9667
+          ],
+          "median_first_kill_seconds": 1.6667,
+          "six_picks": 8,
+          "survival": {
+            "45": 8,
+            "90": 8,
+            "135": 8,
+            "180": 8,
+            "210": 1
+          },
+          "median_shards_at_90s": 13.0
+        },
+        "sway": {
+          "n": 8,
+          "first_pick_seconds_min_median_max": [
+            3.6667,
+            4.3167,
+            8.3
+          ],
+          "median_first_kill_seconds": 2.6333,
+          "six_picks": 0,
+          "survival": {
+            "45": 8,
+            "90": 8,
+            "135": 3,
+            "180": 0,
+            "210": 0
+          },
+          "median_shards_at_90s": 24.5
+        }
+      },
+      "second-substitute": {
+        "exact": {
+          "n": 8,
+          "first_pick_seconds_min_median_max": [
+            2.1667,
+            2.85,
+            6.9667
+          ],
+          "median_first_kill_seconds": 1.6667,
+          "six_picks": 8,
+          "survival": {
+            "45": 8,
+            "90": 8,
+            "135": 8,
+            "180": 7,
+            "210": 4
+          },
+          "median_shards_at_90s": 14.0
+        },
+        "sway": {
+          "n": 8,
+          "first_pick_seconds_min_median_max": [
+            3.6667,
+            4.3167,
+            8.3
+          ],
+          "median_first_kill_seconds": 2.6333,
+          "six_picks": 2,
+          "survival": {
+            "45": 8,
+            "90": 8,
+            "135": 6,
+            "180": 2,
+            "210": 0
+          },
+          "median_shards_at_90s": 22.0
+        }
+      }
+    },
+    "second_choice_comparisons": {
+      "exact": {
+        "seconds": {
+          "original": 200.4,
+          "other": 208.2335,
+          "paired_diff_median": 5.6835,
+          "increased": 6,
+          "decreased": 1,
+          "tied": 1
+        },
+        "damage_enemy_contact": {
+          "original": 0.0,
+          "other": 0.0,
+          "paired_diff_median": 0.0,
+          "increased": 2,
+          "decreased": 1,
+          "tied": 5
+        },
+        "shots_next20": {
+          "original": 19.0,
+          "other": 19.0,
+          "paired_diff_median": 0.0,
+          "increased": 0,
+          "decreased": 1,
+          "tied": 7
+        },
+        "kills_next20": {
+          "original": 18.0,
+          "other": 18.0,
+          "paired_diff_median": 0.0,
+          "increased": 0,
+          "decreased": 0,
+          "tied": 8
+        },
+        "135": [
+          8,
+          8
+        ]
+      },
+      "sway": {
+        "seconds": {
+          "original": 110.067,
+          "other": 147.4165,
+          "paired_diff_median": 24.083,
+          "increased": 6,
+          "decreased": 2,
+          "tied": 0
+        },
+        "damage_enemy_contact": {
+          "original": 44.0,
+          "other": 20.8335,
+          "paired_diff_median": -18.0,
+          "increased": 1,
+          "decreased": 7,
+          "tied": 0
+        },
+        "shots_next20": {
+          "original": 26.0,
+          "other": 33.0,
+          "paired_diff_median": 7.0,
+          "increased": 8,
+          "decreased": 0,
+          "tied": 0
+        },
+        "kills_next20": {
+          "original": 12.5,
+          "other": 14.0,
+          "paired_diff_median": 1.0,
+          "increased": 4,
+          "decreased": 3,
+          "tied": 1
+        },
+        "135": [
+          3,
+          6
+        ]
+      }
+    }
+  }
+}

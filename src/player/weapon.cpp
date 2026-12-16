@@ -152,14 +152,31 @@ WeaponUpdateResult Weapon::update(float deltaTime, const Map* map, EnemyManager*
         fireCooldown -= deltaTime;
     }
     
-    // Update all bullets and check collisions
+    // At 195 m/s, skipping the first 20 ms can skip several metres of
+    // enemies and cover at high refresh rates. Keep legacy map timing intact.
+    const bool crystal=deltaTime>0 && map && map->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal &&
+        map->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival && map->getSpatialWorld();
     for (auto it = bullets.begin(); it != bullets.end(); ) {
+        if (crystal && !it->cameraCentered && it->lifetime==0) {
+            // The offset muzzle itself may be beyond a slanted or thin wall.
+            // This short check only tests cover, leaving the shot path intact.
+            const auto cover=map->getSpatialWorld()->raycast(it->firingEye,it->position);
+            if (cover.hit) {
+                if (bulletLightingEnabled) createImpactLight(cover.position, it->color, it->intensity);
+                it=bullets.erase(it);
+                continue;
+            }
+        }
         it->update(deltaTime);
         
+        if (!crystal && !it->cameraCentered && it->lifetime<=.02f) {
+            ++it;
+            continue;
+        }
         const float wallFraction = firstWallFraction(*it, map);
         const bool hitWall = wallFraction <= 1.0f;
         bool hitEnemy = false;
-        if (enemies && (it->cameraCentered || it->lifetime > 0.02f)) {
+        if (enemies) {
             const auto hitResult = enemies->checkBulletHit(it->prevPosition, it->position, 1, wallFraction);
             hitEnemy = hitResult.hit;
             if (hitResult.hit) {
@@ -212,7 +229,7 @@ void Weapon::cleanupDeadLights() {
 
 float Weapon::firstWallFraction(const Bullet& bullet, const Map* map) const {
     float nearest = std::numeric_limits<float>::infinity();
-    if (!map || (!bullet.cameraCentered && bullet.lifetime <= 0.02f)) return nearest;
+    if (!map) return nearest;
     if (auto world = map->getSpatialWorld()) {
         const auto hit = world->raycast(bullet.prevPosition, bullet.position);
         return hit.hit ? hit.fraction : nearest;
@@ -231,11 +248,7 @@ void Weapon::createImpactLight(const glm::vec3& position, const glm::vec3& color
 
 }
 
-bool Weapon::fire(const Camera& camera, bool centeredAim) {
-    if (fireCooldown > 0.0f) {
-        return false;
-    }
-    
+Bullet Weapon::createBullet(const Camera& camera, bool centeredAim, float speed) {
     // Get camera position and direction
     glm::vec3 cameraPos = camera.getPosition();
     glm::vec3 cameraFront = camera.getFront();
@@ -257,8 +270,17 @@ bool Weapon::fire(const Camera& camera, bool centeredAim) {
     // closer than the old .3m muzzle offset remains in the swept collision path.
     if(centeredAim) { bulletStartPos=cameraPos;bulletDirection=cameraFront; }
     // Create new bullet
-    bullets.emplace_back(bulletStartPos, bulletDirection, 195.0f);
-    bullets.back().cameraCentered = centeredAim;
+    Bullet bullet(bulletStartPos, bulletDirection, speed);
+    bullet.firingEye = cameraPos;
+    bullet.cameraCentered = centeredAim;
+    return bullet;
+}
+
+bool Weapon::fire(const Camera& camera, bool centeredAim) {
+    if (fireCooldown > 0.0f) {
+        return false;
+    }
+    bullets.push_back(createBullet(camera, centeredAim, 195.0f));
     
     // Reset cooldown time
     fireCooldown = fireRate;

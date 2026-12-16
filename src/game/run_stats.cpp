@@ -44,6 +44,10 @@ const char* toString(EnemyType type) {
         case EnemyType::ForkHound: return "fork_hound";
         case EnemyType::VeilRay: return "veil_ray";
         case EnemyType::HangingCenser: return "hanging_censer";
+        case EnemyType::Spawner: return "spawner";
+        case EnemyType::Anchor: return "anchor";
+        case EnemyType::Harrier: return "harrier";
+        case EnemyType::Hatchling: return "hatchling";
         case EnemyType::Unknown: return "unknown";
         case EnemyType::Count: break;
     }
@@ -59,6 +63,10 @@ const char* toString(DamageSource source) {
         case DamageSource::HoundDash: return "hound_dash";
         case DamageSource::RaySweep: return "ray_sweep";
         case DamageSource::CenserBurst: return "censer_burst";
+        case DamageSource::AnchorPulse: return "anchor_pulse";
+        case DamageSource::HarrierDive: return "harrier_dive";
+        case DamageSource::HatchlingBite: return "hatchling_bite";
+        case DamageSource::RiftspineWake: return "riftspine_wake";
         case DamageSource::Unknown: return "unknown";
         case DamageSource::Count: break;
     }
@@ -90,6 +98,7 @@ bool RunStats::beginRun(uint64_t seed, uint32_t runIndex) {
     }
 
     data = RunStatsSnapshot{};
+    totals = {};
     data.seed = seed;
     data.runIndex = runIndex;
     roomId.clear();
@@ -105,6 +114,7 @@ bool RunStats::beginRoom(const std::string& nextRoomId) {
 
     roomId = nextRoomId;
     data.roomTime = 0.0f;
+    totals.roomTime = 0;
     roomActive = true;
     return true;
 }
@@ -132,14 +142,31 @@ bool RunStats::endRun(RunEndReason reason) {
     return true;
 }
 
+void RunStats::setCrystalClock(bool enabled) {
+    if (enabled == crystalClock) return;
+    crystalClock = enabled;
+    if (enabled) {
+        totals = {data.runTime, data.roomTime, data.distanceTravelled, data.slidingTime};
+    }
+}
+
+void RunStats::accumulate(float& value, double& total, float increment) {
+    if (crystalClock) {
+        total += increment;
+        value = static_cast<float>(total);
+    } else {
+        value += increment;
+    }
+}
+
 void RunStats::tick(float dt, bool simulationActive) {
     if (!runActive || !simulationActive || !std::isfinite(dt) || dt <= 0.0f) {
         return;
     }
 
-    data.runTime += dt;
+    accumulate(data.runTime, totals.runTime, dt);
     if (roomActive) {
-        data.roomTime += dt;
+        accumulate(data.roomTime, totals.roomTime, dt);
     }
 }
 
@@ -149,6 +176,19 @@ void RunStats::recordKill(EnemyType type) {
     ++data.kills;
     ++data.killsByType[static_cast<size_t>(type)];
     data.lastKilledEnemy = type;
+    if(isAscensionEnemy(type)) data.ascension=true;
+}
+
+void RunStats::recordHealing(float amount) {
+    if (!runActive || !std::isfinite(amount) || amount<=0) return;
+    data.ascension=true;
+    data.healingReceived+=amount;
+}
+
+void RunStats::recordHatch() {
+    if (!runActive) return;
+    data.ascension=true;
+    ++data.hatchlingsSpawned;
 }
 
 void RunStats::recordDamage(float actualAmount, DamageSource source, bool startsNewEvent) {
@@ -170,6 +210,7 @@ void RunStats::recordDamage(float actualAmount, DamageSource source, bool starts
     }
     data.damageTaken += amount;
     data.damageBySource[index] += amount;
+    if (source>=DamageSource::AnchorPulse) data.ascension=true;
     if (amount > 0.0f) data.lastDamageSource = source;
 }
 
@@ -210,10 +251,10 @@ void RunStats::recordFatalSource(DamageSource source) {
 void RunStats::recordMovement(float distance, MovementState state, float dt) {
     if (!runActive) return;
     if (std::isfinite(distance) && distance > 0.0f) {
-        data.distanceTravelled += distance;
+        accumulate(data.distanceTravelled, totals.distanceTravelled, distance);
     }
     if (state == MovementState::Sliding && std::isfinite(dt) && dt > 0.0f) {
-        data.slidingTime += dt;
+        accumulate(data.slidingTime, totals.slidingTime, dt);
     }
 }
 
@@ -258,14 +299,20 @@ std::string RunStats::formatRunResult() const {
            << ",\"sliding_time\":" << data.slidingTime
            << ",\"rooms_cleared\":" << data.roomsCleared
            << ",\"last_damage_source\":\"" << toString(data.lastDamageSource) << "\""
-           << ",\"fatal_source\":\"" << toString(data.fatalSource) << "\""
-           << ",\"kills_by_type\":{";
-    for (size_t i = 0; i < data.killsByType.size(); ++i) {
+           << ",\"fatal_source\":\"" << toString(data.fatalSource) << "\"";
+    if(data.ascension) {
+        output << ",\"healing_received\":" << data.healingReceived
+               << ",\"hatchlings_spawned\":" << data.hatchlingsSpawned;
+    }
+    output << ",\"kills_by_type\":{";
+    const auto enemyTypes=data.ascension ? data.killsByType.size() : size_t(EnemyType::Spawner);
+    for (size_t i = 0; i < enemyTypes; ++i) {
         if (i) output << ',';
         output << '"' << toString(static_cast<EnemyType>(i)) << "\":" << data.killsByType[i];
     }
     output << "},\"damage_by_source\":{";
-    for (size_t i = 0; i < data.damageBySource.size(); ++i) {
+    const auto sources=data.ascension ? data.damageBySource.size() : size_t(DamageSource::AnchorPulse);
+    for (size_t i = 0; i < sources; ++i) {
         if (i) output << ',';
         output << '"' << toString(static_cast<DamageSource>(i)) << "\":" << data.damageBySource[i];
     }

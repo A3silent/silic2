@@ -1,0 +1,873 @@
+{
+  "build": {
+    "id": "Silic2-Crystal-RC10-arm64",
+    "arm64": true,
+    "binary_sha256": "8a97a2a8a14e5b5af6beaa0ae078f3a14ab81f05411bab052066d288435ec9ce",
+    "asset_count": 120,
+    "bundle_sha256": "7dc94a9b92a5710c6c25b49a80178551b7c2e68ac6a71c1fde9d68ca0f1de852",
+    "build_inputs_sha256": "887bf53a31079e83ac203403cdd809b7c7e70d56a8445655e6c7cd66636ce9b1"
+  },
+  "package": {
+    "zip_sha256": "53be8de0b295612d72778046fabc74098ae1554335ea338b3010b9f99b58247e",
+    "zip_bytes": 11652337,
+    "app_files": 132,
+    "unpacked_identical": true,
+    "preview_sha256": {
+      "Riftspine.mp4": "93573d591f166f35732eed43ac07ff484a5c390570c45577823bea1e3d2b128a",
+      "trajectory.html": "9c74da88b470904d6c5a1a509c81eb784abe39ce92236d88ee5c6d4d3fdac2de",
+      "crest.png": "c7981c6714a8d2d79f7280517ecfd82fcd90251b2dd7f8c7e3e43b1ad9dc04ea",
+      "near.png": "69d011ae0b322b7e6ca3b90d70b8f4775c4fe4f2375694f55a650d7e7e2d8db0",
+      "break.png": "a2a9385da3208a4468d2e5ed80a41338c62ed3debc9b7f113b062e6310ddddc1",
+      "rift-combat.png": "78eac12016d0a267c75dad326326cfe21eb17cff0405c8fa14bae173c3d89dce"
+    }
+  },
+  "host": "Apple M2, 16 GB, macOS 27.2.1, OpenGL 4.1 Metal, arm64. Local ad hoc signature.",
+  "seed": 42,
+  "session_records": {
+    "final/ascension-break": 13,
+    "final/ascension-flow": 48,
+    "final/ascension-horde": 63,
+    "final/ascension-jump": 14,
+    "final/ascension-needler": 61,
+    "final/ascension-rail": 54,
+    "final/ascension-scatter": 52,
+    "final/ascension-wake": 14,
+    "final/rc-flow": 38,
+    "bench/ascension-restarts": 103,
+    "bench/ascension-stress": 4,
+    "audio/mix-break": 14,
+    "audio/mix-jump": 15,
+    "audio/mix-wake": 15,
+    "movie/ascension-break": 13,
+    "movie/ascension-jump": 14
+  },
+  "synthetic_input": true,
+  "human_playtest": null,
+  "headphone_assessment": null,
+  "flow": {
+    "ascension": 38,
+    "ascension_endings": [
+      "player_died",
+      "player_died",
+      "player_died",
+      "quit"
+    ],
+    "endless": {
+      "checks": 30,
+      "resize_sequence": [
+        [
+          1280,
+          720
+        ],
+        [
+          800,
+          600
+        ],
+        [
+          1280,
+          720
+        ],
+        [
+          800,
+          600
+        ]
+      ],
+      "deaths": [
+        "enemy_contact",
+        "enemy_contact",
+        "enemy_contact"
+      ]
+    }
+  },
+  "crossing": {
+    "wake": {
+      "events": {
+        "warning": 1,
+        "emerge": 1,
+        "launch": 1,
+        "dive": 1,
+        "strike": 1,
+        "withdraw": 1
+      },
+      "damage": 8.0,
+      "hp": 61.3334,
+      "outcome_s": 9.6333342
+    },
+    "jump": {
+      "events": {
+        "warning": 1,
+        "emerge": 1,
+        "launch": 1,
+        "dive": 1,
+        "crossing": 1,
+        "jump": 1,
+        "withdraw": 1
+      },
+      "damage": 0.0,
+      "hp": 69.3335,
+      "outcome_s": 10.466667
+    },
+    "break": {
+      "events": {
+        "warning": 1,
+        "emerge": 1,
+        "core_hit": 4,
+        "interrupted": 1,
+        "dive": 1,
+        "withdraw": 1
+      },
+      "damage": 0.0,
+      "hp": 69.3335,
+      "outcome_s": 7.2666669
+    }
+  },
+  "final_game": {
+    "needler": {
+      "observer": false,
+      "run_time": 207.667,
+      "kills": 250,
+      "reason": "player_died",
+      "fatal_source": "anchor_pulse",
+      "riftspine": {
+        "warning": 8,
+        "emerge": 8,
+        "launch": 7,
+        "dive": 8,
+        "crossing": 1,
+        "gap": 1,
+        "withdraw": 8,
+        "strike": 6,
+        "core_hit": 1,
+        "interrupted": 1
+      },
+      "peak_living": 29,
+      "damage": {
+        "censer_burst": 10.0,
+        "anchor_pulse": 18.0,
+        "riftspine_wake": 72.0
+      },
+      "augments": [
+        "ricochet",
+        "split_core",
+        "eclipse",
+        "aftershock",
+        "void_mark",
+        "heavy_chamber"
+      ],
+      "collected": 154,
+      "spawned": {
+        "chaser": 48,
+        "spawner": 8,
+        "fork_hound": 42,
+        "sentry": 12,
+        "anchor": 9,
+        "veil_ray": 86,
+        "hatchling": 16,
+        "hanging_censer": 39,
+        "harrier": 11
+      }
+    },
+    "scatter": {
+      "observer": false,
+      "run_time": 193.9,
+      "kills": 201,
+      "reason": "player_died",
+      "fatal_source": "anchor_pulse",
+      "riftspine": {
+        "warning": 8,
+        "emerge": 8,
+        "launch": 7,
+        "dive": 8,
+        "clear": 1,
+        "withdraw": 8,
+        "core_hit": 2,
+        "strike": 6,
+        "interrupted": 1
+      },
+      "peak_living": 35,
+      "damage": {
+        "anchor_pulse": 28.0,
+        "riftspine_wake": 72.0
+      },
+      "augments": [
+        "heavy_chamber",
+        "split_core",
+        "ricochet",
+        "aftershock",
+        "heavy_chamber",
+        "aftershock"
+      ],
+      "collected": 136,
+      "spawned": {
+        "chaser": 48,
+        "spawner": 6,
+        "fork_hound": 35,
+        "sentry": 11,
+        "anchor": 8,
+        "veil_ray": 65,
+        "hatchling": 20,
+        "hanging_censer": 32,
+        "harrier": 10
+      }
+    },
+    "rail": {
+      "observer": false,
+      "run_time": 189.233,
+      "kills": 185,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "riftspine": {
+        "warning": 8,
+        "emerge": 8,
+        "launch": 8,
+        "dive": 8,
+        "strike": 7,
+        "withdraw": 7,
+        "crossing": 1,
+        "gap": 1
+      },
+      "peak_living": 26,
+      "damage": {
+        "ray_sweep": 10.0,
+        "censer_burst": 10.0,
+        "riftspine_wake": 80.0
+      },
+      "augments": [
+        "void_mark",
+        "aftershock",
+        "heavy_chamber",
+        "aftershock",
+        "ricochet",
+        "eclipse"
+      ],
+      "collected": 89,
+      "spawned": {
+        "chaser": 48,
+        "spawner": 7,
+        "fork_hound": 32,
+        "sentry": 10,
+        "anchor": 8,
+        "veil_ray": 56,
+        "hatchling": 10,
+        "hanging_censer": 30,
+        "harrier": 9
+      }
+    },
+    "horde": {
+      "observer": true,
+      "run_time": 240.0,
+      "kills": 221,
+      "reason": "quit",
+      "fatal_source": "unknown",
+      "riftspine": {
+        "warning": 10,
+        "emerge": 10,
+        "launch": 10,
+        "dive": 10,
+        "crossing": 2,
+        "gap": 1,
+        "withdraw": 9,
+        "strike": 8,
+        "clear": 1
+      },
+      "peak_living": 52,
+      "damage": {},
+      "augments": [
+        "ricochet",
+        "split_core",
+        "eclipse",
+        "aftershock",
+        "void_mark",
+        "heavy_chamber"
+      ],
+      "collected": 371,
+      "spawned": {
+        "chaser": 44,
+        "spawner": 4,
+        "fork_hound": 57,
+        "sentry": 5,
+        "anchor": 5,
+        "veil_ray": 71,
+        "hatchling": 52,
+        "hanging_censer": 17,
+        "harrier": 15
+      }
+    }
+  },
+  "extra_keypress_experiment": {
+    "scope": "Separate input driver, same normal game rules. One Space press after about 200 ms of a steady cue. Paths diverge after input. Not part of the packaged game.",
+    "trials": {
+      "react3": {
+        "ascension-needler": {
+          "space_presses": 7,
+          "outcome_for_pressed": {
+            "jump": 6,
+            "strike": 1
+          },
+          "all_damage_s": [
+            57.366669
+          ]
+        },
+        "ascension-rail": {
+          "space_presses": 6,
+          "outcome_for_pressed": {
+            "jump": 5,
+            "strike": 1
+          },
+          "all_damage_s": [
+            57.166668,
+            87.133339
+          ]
+        },
+        "ascension-scatter": {
+          "space_presses": 7,
+          "outcome_for_pressed": {
+            "jump": 7
+          },
+          "all_damage_s": []
+        }
+      },
+      "react4": {
+        "ascension-needler": {
+          "space_presses": 6,
+          "outcome_for_pressed": {
+            "jump": 6
+          },
+          "all_damage_s": [
+            88.566673
+          ]
+        },
+        "ascension-rail": {
+          "space_presses": 6,
+          "outcome_for_pressed": {
+            "jump": 6
+          },
+          "all_damage_s": [
+            87.133339
+          ]
+        },
+        "ascension-scatter": {
+          "space_presses": 5,
+          "outcome_for_pressed": {
+            "jump": 4,
+            "flank": 1
+          },
+          "all_damage_s": []
+        }
+      },
+      "react5": {
+        "ascension-needler": {
+          "space_presses": 6,
+          "outcome_for_pressed": {
+            "jump": 6
+          },
+          "all_damage_s": [
+            88.566673
+          ]
+        },
+        "ascension-rail": {
+          "space_presses": 7,
+          "outcome_for_pressed": {
+            "jump": 7
+          },
+          "all_damage_s": []
+        },
+        "ascension-scatter": {
+          "space_presses": 6,
+          "outcome_for_pressed": {
+            "jump": 5,
+            "flank": 1
+          },
+          "all_damage_s": []
+        }
+      }
+    }
+  },
+  "movement": {
+    "scope": "First 45 simulated seconds, no attacks by player, no damage resolution, no pickups, no Riftspine. 60 Hz, 10 samples per second. Same player trajectories and same ENDLESS actor trajectories in both versions.",
+    "direct_pct": "Idle/approach samples with clear line of sight, range 2 to 45 m and step >= 0.04 m, within 15 degrees of the direction to the player.",
+    "near_s": "Time with at least one of the named class within 12 m and a clear line of sight, irrespective of camera orientation.",
+    "rc9_rc10": [
+      {
+        "circle": {
+          "chaser": {
+            "moving": 637,
+            "rest": 0,
+            "direct_pct": 98.9,
+            "wide_pct": 0.5,
+            "sustained_wide": 0,
+            "closest_m": 3.11,
+            "near_s": 5.6
+          },
+          "hatchling": {
+            "moving": 658,
+            "rest": 0,
+            "direct_pct": 100.0,
+            "wide_pct": 0.0,
+            "sustained_wide": 0,
+            "closest_m": 12.4,
+            "near_s": 0.0
+          },
+          "spawner": {
+            "moving": 119,
+            "rest": 0,
+            "direct_pct": 100.0,
+            "wide_pct": 0.0,
+            "sustained_wide": 0,
+            "closest_m": 0.27,
+            "near_s": 2.4
+          },
+          "fork_hound": {
+            "moving": 242,
+            "rest": 1,
+            "direct_pct": 28.5,
+            "wide_pct": 1.7,
+            "sustained_wide": 0,
+            "closest_m": 2.27,
+            "near_s": 1.3
+          }
+        },
+        "turn": {
+          "chaser": {
+            "moving": 887,
+            "rest": 0,
+            "direct_pct": 98.5,
+            "wide_pct": 0.1,
+            "sustained_wide": 0,
+            "closest_m": 1.3,
+            "near_s": 11.4
+          },
+          "hatchling": {
+            "moving": 1298,
+            "rest": 0,
+            "direct_pct": 97.3,
+            "wide_pct": 0.8,
+            "sustained_wide": 0,
+            "closest_m": 0.34,
+            "near_s": 9.7
+          },
+          "spawner": {
+            "moving": 109,
+            "rest": 11,
+            "direct_pct": 98.2,
+            "wide_pct": 1.8,
+            "sustained_wide": 0,
+            "closest_m": 7.54,
+            "near_s": 2.6
+          },
+          "fork_hound": {
+            "moving": 219,
+            "rest": 1,
+            "direct_pct": 44.3,
+            "wide_pct": 13.2,
+            "sustained_wide": 1,
+            "closest_m": 1.02,
+            "near_s": 3.2
+          }
+        },
+        "hold": {
+          "chaser": {
+            "moving": 542,
+            "rest": 0,
+            "direct_pct": 100.0,
+            "wide_pct": 0.0,
+            "sustained_wide": 0,
+            "closest_m": 0.79,
+            "near_s": 23.8
+          },
+          "hatchling": {
+            "moving": 128,
+            "rest": 0,
+            "direct_pct": 100.0,
+            "wide_pct": 0.0,
+            "sustained_wide": 0,
+            "closest_m": 1.08,
+            "near_s": 29.8
+          },
+          "spawner": {
+            "moving": 3,
+            "rest": 176,
+            "direct_pct": 100.0,
+            "wide_pct": 0.0,
+            "sustained_wide": 0,
+            "closest_m": 9.99,
+            "near_s": 25.8
+          },
+          "fork_hound": {
+            "moving": 59,
+            "rest": 0,
+            "direct_pct": 15.3,
+            "wide_pct": 72.9,
+            "sustained_wide": 2,
+            "closest_m": 0.02,
+            "near_s": 24.8
+          }
+        }
+      },
+      {
+        "circle": {
+          "chaser": {
+            "moving": 693,
+            "rest": 55,
+            "direct_pct": 60.2,
+            "wide_pct": 34.5,
+            "sustained_wide": 17,
+            "closest_m": 4.31,
+            "near_s": 8.2
+          },
+          "hatchling": {
+            "moving": 580,
+            "rest": 222,
+            "direct_pct": 56.0,
+            "wide_pct": 28.8,
+            "sustained_wide": 14,
+            "closest_m": 0.2,
+            "near_s": 6.7
+          },
+          "spawner": {
+            "moving": 109,
+            "rest": 14,
+            "direct_pct": 19.3,
+            "wide_pct": 58.7,
+            "sustained_wide": 5,
+            "closest_m": 1.25,
+            "near_s": 2.7
+          },
+          "fork_hound": {
+            "moving": 193,
+            "rest": 1,
+            "direct_pct": 3.6,
+            "wide_pct": 71.5,
+            "sustained_wide": 9,
+            "closest_m": 0.28,
+            "near_s": 5.0
+          }
+        },
+        "turn": {
+          "chaser": {
+            "moving": 1109,
+            "rest": 94,
+            "direct_pct": 72.3,
+            "wide_pct": 20.2,
+            "sustained_wide": 17,
+            "closest_m": 0.39,
+            "near_s": 19.8
+          },
+          "hatchling": {
+            "moving": 910,
+            "rest": 355,
+            "direct_pct": 66.8,
+            "wide_pct": 19.5,
+            "sustained_wide": 14,
+            "closest_m": 0.18,
+            "near_s": 10.7
+          },
+          "spawner": {
+            "moving": 136,
+            "rest": 11,
+            "direct_pct": 2.9,
+            "wide_pct": 71.3,
+            "sustained_wide": 4,
+            "closest_m": 4.33,
+            "near_s": 4.1
+          },
+          "fork_hound": {
+            "moving": 201,
+            "rest": 2,
+            "direct_pct": 3.5,
+            "wide_pct": 76.1,
+            "sustained_wide": 8,
+            "closest_m": 8.65,
+            "near_s": 2.3
+          }
+        },
+        "hold": {
+          "chaser": {
+            "moving": 406,
+            "rest": 16,
+            "direct_pct": 86.0,
+            "wide_pct": 10.3,
+            "sustained_wide": 3,
+            "closest_m": 0.79,
+            "near_s": 41.2
+          },
+          "hatchling": {
+            "moving": 137,
+            "rest": 65,
+            "direct_pct": 80.3,
+            "wide_pct": 19.7,
+            "sustained_wide": 3,
+            "closest_m": 1.05,
+            "near_s": 30.0
+          },
+          "spawner": {
+            "moving": 161,
+            "rest": 18,
+            "direct_pct": 0.0,
+            "wide_pct": 100.0,
+            "sustained_wide": 10,
+            "closest_m": 16.32,
+            "near_s": 0.0
+          },
+          "fork_hound": {
+            "moving": 65,
+            "rest": 2,
+            "direct_pct": 29.2,
+            "wide_pct": 56.9,
+            "sustained_wide": 3,
+            "closest_m": 0.06,
+            "near_s": 24.9
+          }
+        }
+      }
+    ]
+  },
+  "sound": {
+    "jump": {
+      "capture": {
+        "event": "capture",
+        "offline": false,
+        "frames": 625440,
+        "sample_rate": 48000,
+        "truncated": false,
+        "dropped_events": 0
+      },
+      "events_s": {
+        "tell": 4.47,
+        "breach": 5.57,
+        "launch": 8.03,
+        "dive": 8.57,
+        "low": 9.03
+      },
+      "initial_pan": {
+        "tell": -0.541986,
+        "breach": -0.54408,
+        "launch": 0,
+        "dive": 0.515565,
+        "low": 0
+      },
+      "peak_pcm": 10775,
+      "mix_rms_dbfs": -26.13,
+      "first_250ms_mix_dbfs": {
+        "tell": -24.69,
+        "breach": -19.95,
+        "launch": -19.38,
+        "dive": -27.15,
+        "low": -19.4
+      },
+      "sync_s": 3.97,
+      "offset_range_ms": 6.67,
+      "timeline_identical": true
+    },
+    "break": {
+      "capture": {
+        "event": "capture",
+        "offline": false,
+        "frames": 625920,
+        "sample_rate": 48000,
+        "truncated": false,
+        "dropped_events": 0
+      },
+      "events_s": {
+        "tell": 4.47,
+        "breach": 5.57,
+        "break": 7.24,
+        "dive": 8.57
+      },
+      "initial_pan": {
+        "tell": -0.541986,
+        "breach": -0.54408,
+        "break": 0.0040441,
+        "dive": 0.682238
+      },
+      "peak_pcm": 11990,
+      "mix_rms_dbfs": -26.56,
+      "first_250ms_mix_dbfs": {
+        "tell": -24.69,
+        "breach": -19.95,
+        "break": -19.13,
+        "dive": -25.0
+      },
+      "sync_s": 3.97,
+      "offset_range_ms": 3.33,
+      "timeline_identical": true
+    },
+    "wake": {
+      "capture": {
+        "event": "capture",
+        "offline": false,
+        "frames": 625920,
+        "sample_rate": 48000,
+        "truncated": false,
+        "dropped_events": 0
+      },
+      "events_s": {
+        "tell": 4.47,
+        "breach": 5.57,
+        "launch": 8.04,
+        "dive": 8.57,
+        "low": 9.04
+      },
+      "initial_pan": {
+        "tell": -0.541986,
+        "breach": -0.54408,
+        "launch": 0,
+        "dive": 0.515565,
+        "low": 0
+      },
+      "peak_pcm": 10695,
+      "mix_rms_dbfs": -25.9,
+      "first_250ms_mix_dbfs": {
+        "tell": -24.64,
+        "breach": -20.0,
+        "launch": -19.11,
+        "dive": -27.05,
+        "low": -19.34
+      },
+      "sync_s": 3.97,
+      "offset_range_ms": 3.33,
+      "timeline_identical": true
+    }
+  },
+  "bench": {
+    "restarts": {
+      "configuration": {
+        "event": "configuration",
+        "logical_width": 1280,
+        "logical_height": 720,
+        "framebuffer_width": 2560,
+        "framebuffer_height": 1440,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true,
+        "offscreen_benchmark": true,
+        "window_visible": false,
+        "gl_renderer": "Apple M2",
+        "gl_vendor": "Apple",
+        "gl_version": "4.1 Metal - 91.7"
+      },
+      "restarts": 50,
+      "all_resets_clean": true,
+      "start_charge": 12,
+      "with_augment": 1,
+      "with_loot": 26,
+      "warning_cycles": 24,
+      "last_50_resets_rss_min": 209502208,
+      "last_50_resets_rss_max": 209846272,
+      "post_warmup_rss_min": 209649664,
+      "post_warmup_rss_max": 209846272,
+      "post_warmup_rss_last_minus_first": 163840,
+      "post_warmup_rss_slope_bytes_per_cycle": 4346.52,
+      "offscreen_coverage": [
+        {
+          "event": "offscreen_coverage",
+          "mode": "restarts",
+          "run": 0,
+          "updated_frames": 33665,
+          "rendered_frames": 33665,
+          "swapped_frames": 33665,
+          "captured_frames": 0,
+          "measured_frames": 0,
+          "audio_frames": 0,
+          "audio_available": true,
+          "window_visible": false,
+          "passed": true
+        }
+      ]
+    },
+    "stress": {
+      "configuration": {
+        "event": "configuration",
+        "logical_width": 1280,
+        "logical_height": 720,
+        "framebuffer_width": 2560,
+        "framebuffer_height": 1440,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true,
+        "offscreen_benchmark": true,
+        "window_visible": false,
+        "gl_renderer": "Apple M2",
+        "gl_vendor": "Apple",
+        "gl_version": "4.1 Metal - 91.7"
+      },
+      "runs": [
+        {
+          "run": 1,
+          "combat_seconds": 30.000874,
+          "frames": 20104,
+          "median_ms": 1.43233,
+          "p95_ms": 2.07533,
+          "p99_ms": 2.54858,
+          "over_50ms": 0,
+          "rss_bytes": 229490688,
+          "audio_frames": 1442400,
+          "callback_seconds": 30.05,
+          "combat_minus_audio_s": -0.04913,
+          "max_ms": 42.6778,
+          "longest_over_50ms": 0
+        }
+      ],
+      "load": {
+        "event": "stress_load",
+        "chasers": 18,
+        "sentries": 3,
+        "hostile_projectiles": 32,
+        "environment_particles": 2000,
+        "updated_frames": 20105,
+        "rendered_frames": 20105,
+        "extra_chasers": 8,
+        "passed": true
+      },
+      "resumes": [],
+      "offscreen_coverage": [
+        {
+          "event": "offscreen_coverage",
+          "mode": "stress",
+          "run": 1,
+          "updated_frames": 20105,
+          "rendered_frames": 20105,
+          "swapped_frames": 20105,
+          "captured_frames": 1,
+          "measured_frames": 20104,
+          "audio_frames": 1442400,
+          "audio_available": true,
+          "window_visible": false,
+          "passed": true
+        }
+      ]
+    },
+    "horde": {
+      "configuration": {
+        "event": "configuration",
+        "logical_width": 960,
+        "logical_height": 600,
+        "framebuffer_width": 1920,
+        "framebuffer_height": 1200,
+        "internal_width": 960,
+        "internal_height": 600,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      },
+      "seconds_simulated": 240,
+      "normal_damage": false,
+      "fixed_step": true,
+      "hz": 30,
+      "samples": 7165,
+      "wall_ms": {
+        "p50": 1.364,
+        "p95": 2.5821,
+        "p99": 4.2891,
+        "max": 16.2542
+      }
+    }
+  }
+}

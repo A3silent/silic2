@@ -65,7 +65,8 @@ public:
     static constexpr size_t SentryCap = 3;
 
     explicit EncounterDirector(ArenaDefinition arena = ArenaDefinition::starryCrystal());
-    void reset(uint64_t seed);
+    void reset(uint64_t seed,bool ascension=false);
+    bool isAscension() const { return ascensionActive; }
     // Call only while PLAYING. dt <= 0 is a no-op, including at time zero.
     // Consume all Spawn events before the next call and supply fresh live counts.
     std::vector<DirectorEvent> update(double dt, const DirectorInput& input);
@@ -74,6 +75,7 @@ public:
     unsigned pressureStage() const;
     static size_t crystalCap(EnemyType type,unsigned stage);
     static size_t crystalMaxAlive(EnemyType type);
+    static size_t ascensionCap(EnemyType type,unsigned stage);
     size_t pendingCount() const;
     double generationDeadline() const;
     bool generationFinished() const { return elapsed >= generationDeadline(); }
@@ -101,6 +103,7 @@ private:
     void nextCrystalPulse(const EnemyCounts& live);
     ArenaDefinition arena;
     std::vector<std::array<bool, 2>> takeoffClear; // Ray, censer. Geometry is immutable for a director.
+    std::vector<std::array<bool, 3>> ascensionClear; // Spawner, anchor, harrier.
     std::vector<Request> requests;
     DirectorMetrics counters;
     double elapsed = 0.0;
@@ -108,6 +111,7 @@ private:
     uint32_t nextId=1;
     double nextPulse=PressureInterval;
     unsigned pulseInStage=0;
+    bool ascensionActive=false;
 };
 
 } // namespace silic2

@@ -95,13 +95,20 @@ void main() {
     // Broad normal-defined planes survive at 320x200. Fixed material palette
     // approximates the cold sky reflection; the interior supplies emission.
     float facet=0.45+0.30*abs(n.x)+0.25*abs(n.z);
-    vec3 tint=mix(vec3(0.045,0.13,0.22),vec3(0.055,0.10,0.24),clamp(phase,0.0,1.0));
+    // Let the cold front climb through the spire once. Stretch its travel
+    // through the lower facets, which are visible even at player height.
+    float height=sqrt(clamp(q.y,0.0,1.0));
+    float sweep=smoothstep(-0.17,0.17,phase*1.44-0.22-height+0.04*n.x);
+    float crest=4.0*sweep*(1.0-sweep);
+    vec3 tint=mix(vec3(0.045,0.13,0.22),vec3(0.093,0.107,0.29),sweep);
     vec3 surface=tint*(0.60+0.55*facet)+authored*0.045;
-    vec3 coreColor=mix(vec3(0.28,0.72,1.0),vec3(0.30,0.62,1.0),phase);
+    vec3 coreColor=mix(vec3(0.28,0.72,1.0),vec3(0.24,0.52,1.0),sweep);
     vec3 emission=coreColor*integral.x*2.45;
     emission+=vec3(0.75,0.94,1.0)*integral.y*2.2;
     emission+=vec3(0.12,0.30,0.50)*integral.z;
     emission+=vec3(0.025,0.09,0.15)*fresnel;
+    emission+=vec3(0.28,0.76,1.0)*crest*(0.10+0.13*facet+0.23*fresnel);
+    emission+=vec3(0.16,0.49,0.76)*sweep*(0.16*fresnel+0.75*integral.y);
     surface+=vec3(0.12,0.30,0.48)*fresnel;
     surface+=vec3(0.20,0.25,0.42)*etched*0.10;
     // Compress only generated radiance, preserving crystal-blue saturation and

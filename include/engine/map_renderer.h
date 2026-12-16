@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <cstdint>
 #include <array>
 #include <glad/glad.h>
 #include "engine/map.h"
@@ -11,6 +12,7 @@ namespace silic2 {
 
 class Shader;
 class EnvironmentRenderer;
+struct AscensionView;
 
 struct RenderableBrush {
     GLuint VAO, VBO, EBO;
@@ -57,6 +59,9 @@ public:
     // Arena-only, simulation-clock presentation. Safe no-ops on legacy maps.
     void setEnvironmentTime(float combatSeconds);
     void setObservationState(float progress, bool complete);
+    // Bind the current frame's view before render. Explicit null selects Endless.
+    void setAscension(const AscensionView* view);
+    void consumeAscension(const AscensionView& view, std::uint64_t lastCueId);
     void setRiftWarnings(const std::vector<float>& progress);
     void setEnvironmentParticleCount(size_t count);
     void resetEnvironment();

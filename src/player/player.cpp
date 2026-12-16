@@ -10,6 +10,12 @@
 #include <cmath>
 
 namespace silic2 {
+namespace {
+bool isCrystalArena(const Map* map) {
+    return map && map->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival &&
+           map->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal;
+}
+}
 
 Player::Player(const glm::vec3& startPosition) 
     : position(startPosition), 
@@ -35,7 +41,7 @@ void Player::update(float deltaTime, const Map* map) {
     updateFov(deltaTime);
     
     // Update camera effects (bobbing, shaking)
-    updateCameraEffects(deltaTime);
+    updateCameraEffects(deltaTime, isCrystalArena(map));
     
     // Update camera height for crouching/sliding
     updateCameraHeight(deltaTime);
@@ -88,12 +94,19 @@ void Player::processInput(GLFWwindow* window, Camera* camera, float deltaTime) {
     input.jump=glfwGetKey(window,GLFW_KEY_SPACE)==GLFW_PRESS;
     input.sprint=glfwGetKey(window,GLFW_KEY_LEFT_SHIFT)==GLFW_PRESS;
     input.crouch=glfwGetKey(window,GLFW_KEY_LEFT_CONTROL)==GLFW_PRESS;
+    // G belongs only to the original polling path. Crystal has no flight binding.
     input.godMode=glfwGetKey(window,GLFW_KEY_G)==GLFW_PRESS;
     input.roll=glfwGetKey(window,GLFW_KEY_C)==GLFW_PRESS;
     processInput(input,camera,deltaTime);
 }
 
-void Player::processInput(const PlayerInput& input, Camera* camera, float deltaTime) {
+void Player::processInput(const PlayerInput& input, Camera* camera, float deltaTime,
+                          const PlayerInput& newPress, float movementScale) {
+    // A release followed by a new press in one poll must re-arm edge actions.
+    if (newPress.roll) rollHeld = false;
+    if (newPress.jump) jumpPressed = false;
+    if (newPress.sprint) shiftPressed = false;
+    if (newPress.crouch) crouchPressed = false;
     // God mode toggle
     wasGodModePressed = godModePressed;
     godModePressed = input.godMode;
@@ -106,6 +119,8 @@ void Player::processInput(const PlayerInput& input, Camera* camera, float deltaT
     
     // Get movement input
     glm::vec3 movement = getMovementInput(input, camera, deltaTime);
+    if (!rolling && !sliding && !isGodMode() && movementScale!=1.f)
+        movement *= std::clamp(movementScale,0.f,1.f);
     const bool rollRequested = input.roll && !rollHeld;
     rollHeld = input.roll;
     const auto& config = getConfig();
@@ -279,6 +294,34 @@ float Player::takeDamage(float amount) {
     return previousHp - currentHp;
 }
 
+float Player::heal(float amount) {
+    if (!std::isfinite(amount) || amount<=0.f || isDead() || currentHp>=getMaxHp()) return 0.f;
+    const float before=currentHp;
+    currentHp=std::min(getMaxHp(),before+amount);
+    return currentHp-before;
+}
+
+void Player::airJump() {
+    if (!onGround && !rolling && !isDead() && !isGodMode()) jump();
+}
+
+void Player::applyImpulse(const glm::vec3& displacement, const Map* map) {
+    // A mobility burst moves the capsule, preserving jump speed and momentum.
+    if (!isCrystalArena(map) || isDead() || isGodMode()) return;
+    const glm::vec3 horizontal(displacement.x,0,displacement.z);
+    const float distance=glm::length(horizontal);
+    if (!std::isfinite(distance) || distance<=0.f) return;
+    const float maxStep=std::max(.02f,getConfig().radius*.5f);
+    const int count=static_cast<int>(std::clamp(std::ceil(distance/maxStep),1.f,256.f));
+    const auto step=horizontal/float(count);
+    for (int i=0; i<count; ++i) {
+        const auto resolved=moveWithCollision(step,map);
+        if (glm::dot(resolved,resolved)<1e-12f) break;
+        position+=resolved;
+    }
+    onGround=velocity.y<=0.f && checkGroundCollision(map);
+}
+
 void Player::setPosition(const glm::vec3& pos) {
     position = pos;
 }
@@ -328,7 +371,7 @@ void Player::startRoll(const PlayerInput& input, const Camera& camera) {
     momentum.x = momentum.z = 0.0f;
 }
 
-void Player::respawn(const glm::vec3& pos) {
+void Player::respawn(const glm::vec3& pos, std::uint64_t cameraSeed) {
     position = pos;
     velocity = glm::vec3(0.0f);
     state = PlayerState::IDLE;
@@ -348,6 +391,7 @@ void Player::respawn(const glm::vec3& pos) {
     currentFov = config.normalFov;
     targetFov = config.normalFov;
     bobTime = 0.0f;
+    crystalShake.seed(cameraSeed % std::minstd_rand::modulus);
     headBobOffset = glm::vec3(0.0f);
     cameraShakeOffset = glm::vec3(0.0f);
     currentCameraHeight = 0.0f;
@@ -621,7 +665,12 @@ bool Player::checkGroundCollision(const Map* map) {
 glm::vec3 Player::moveWithCollision(const glm::vec3& movement, const Map* map) {
     if (!map || isGodMode()) return movement; // Skip collision in god mode
     if(auto world=map->getSpatialWorld()) {
-        const auto& config=getConfig();auto result=world->moveActor(position,movement,config.radius,config.height,onGround,config.stepHeight);
+        const auto& config=getConfig();
+        const auto& layout=map->getArenaLayout();
+        std::optional<float> levelFloor;
+        if (layout.hasFloor && isCrystalArena(map))
+            levelFloor=layout.floorY;
+        auto result=world->moveActor(position,movement,config.radius,config.height,onGround,config.stepHeight,levelFloor);
         return result.position-position;
     }
     
@@ -821,7 +870,7 @@ void Player::updateFov(float deltaTime) {
     }
 }
 
-void Player::updateCameraEffects(float deltaTime) {
+void Player::updateCameraEffects(float deltaTime, bool crystal) {
     // Reset effects
     headBobOffset = glm::vec3(0.0f);
     cameraShakeOffset = glm::vec3(0.0f);
@@ -877,13 +926,18 @@ void Player::updateCameraEffects(float deltaTime) {
         // Subtle forward/backward movement
         headBobOffset.z = sin(bobTime * 2.0f) * bobIntensity * 0.3f;
         
-        // Additional shake effects
+        // Crystal aims from the shaken eye. Keep those samples independent of
+        // other players, external rand() calls and the previous run.
+        auto shakeSample=[this,crystal] {
+            if (!crystal) return std::rand() / float(RAND_MAX) - 0.5f;
+            return float(crystalShake()-crystalShake.min()) / float(crystalShake.max()-crystalShake.min()) - 0.5f;
+        };
         if (sliding) {
             // Intense sliding shake - chaotic and powerful
             float shakeIntensity = 0.03f;  // Strong shake for sliding
-            cameraShakeOffset.x += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity;
-            cameraShakeOffset.y += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity;
-            cameraShakeOffset.z += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity * 0.8f;
+            cameraShakeOffset.x += shakeSample() * shakeIntensity;
+            cameraShakeOffset.y += shakeSample() * shakeIntensity;
+            cameraShakeOffset.z += shakeSample() * shakeIntensity * 0.8f;
             
             // Strong rhythmic shake for sliding impact
             float rhythmicShake = sin(bobTime * 4.0f) * 0.025f;
@@ -896,9 +950,9 @@ void Player::updateCameraEffects(float deltaTime) {
         } else if (sprinting) {
             // Moderate random shake
             float shakeIntensity = 0.015f;  // Reduced shake intensity
-            cameraShakeOffset.x += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity;
-            cameraShakeOffset.y += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity;
-            cameraShakeOffset.z += (rand() / (float)RAND_MAX - 0.5f) * shakeIntensity * 0.5f;
+            cameraShakeOffset.x += shakeSample() * shakeIntensity;
+            cameraShakeOffset.y += shakeSample() * shakeIntensity;
+            cameraShakeOffset.z += shakeSample() * shakeIntensity * 0.5f;
             
             // Add subtle rhythmic shake based on bob time
             float rhythmicShake = sin(bobTime * 3.0f) * 0.015f;

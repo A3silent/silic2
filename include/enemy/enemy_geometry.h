@@ -3,8 +3,18 @@
 #include "engine/collision.h"
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace silic2::enemyGeometry {
+// The spire's sloping facets must push grounded actors along the level arena
+// floor. Other maps keep full 3D slope and step resolution.
+inline std::optional<float> crystalFloor(const Map& map) {
+    const auto& layout=map.getArenaLayout();
+    if(layout.hasFloor && layout.encounterProfile==EncounterProfile::CrystalSurvival &&
+       map.getEnvironmentPreset()==EnvironmentPreset::ForestCrystal) return layout.floorY;
+    return std::nullopt;
+}
+
 inline AABB bounds(const Brush& brush) {
     glm::vec3 low=brush.vertices.front(), high=low;
     for(const auto& v:brush.vertices) { low=glm::min(low,v); high=glm::max(high,v); }

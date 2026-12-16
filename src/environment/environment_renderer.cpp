@@ -1,4 +1,5 @@
 #include "environment/environment_renderer.h"
+#include "environment/shard_field.h"
 #include "engine/shader.h"
 #include <algorithm>
 #include <cmath>
@@ -23,16 +24,48 @@ EnvironmentRenderer::EnvironmentRenderer(const EnvironmentScene& scene) : scene_
     if (!scene_.forestWorld) {
         crystal_ = std::make_unique<Shader>("res/shaders/environment_crystal.vert", paths.detailFragment);
         requireLinked(*crystal_);
+    } else {
+        shards_ = std::make_unique<ShardField>();
+        shardShader_ = std::make_unique<Shader>("res/shaders/ascension_shard.vert","res/shaders/ascension_shard.frag");
+        requireLinked(*shardShader_);
+        using Gem = ShardField::Gem;
+        glGenVertexArrays(1,&shardVao_);
+        glGenBuffers(1,&shardVbo_);
+        glBindVertexArray(shardVao_);
+        glBindBuffer(GL_ARRAY_BUFFER,shardVbo_);
+        glBufferData(GL_ARRAY_BUFFER,sizeof(Gem)*ShardField::MaxGems,nullptr,GL_STREAM_DRAW);
+        for (GLuint i = 0; i < 2; ++i) {
+            glEnableVertexAttribArray(i);
+            glVertexAttribPointer(i,4,GL_FLOAT,GL_FALSE,sizeof(Gem),
+                                  reinterpret_cast<void*>(i*offsetof(Gem,face)));
+            glVertexAttribDivisor(i,1);
+        }
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER,0);
     }
     glGenVertexArrays(1, &emptyVao_);
     buildCrystals();
 }
 EnvironmentRenderer::~EnvironmentRenderer() {
+    if (shardVbo_) glDeleteBuffers(1,&shardVbo_);
+    if (shardVao_) glDeleteVertexArrays(1,&shardVao_);
     if (crystalVbo_) glDeleteBuffers(1, &crystalVbo_);
     if (crystalVao_) glDeleteVertexArrays(1, &crystalVao_);
     if (emptyVao_) glDeleteVertexArrays(1, &emptyVao_);
 }
-void EnvironmentRenderer::reset() { seconds_ = 0; std::fill(warnings_.begin(), warnings_.end(), -1.f); observationProgress_=0; observationComplete_=false; }
+void EnvironmentRenderer::reset() {
+    seconds_ = 0;
+    std::fill(warnings_.begin(), warnings_.end(), -1.f);
+    observationProgress_=0;
+    observationComplete_=false;
+    if (shards_) shards_->reset();
+}
+void EnvironmentRenderer::setAscension(const AscensionView* view) {
+    if (shards_) shards_->bind(view);
+}
+void EnvironmentRenderer::consumeAscension(const AscensionView& view, std::uint64_t lastCueId) {
+    if (shards_) shards_->consume(view,lastCueId);
+}
 void EnvironmentRenderer::setObservationState(float progress, bool complete) {
     if (!scene_.observatory) return;
     observationProgress_=std::isfinite(progress)?std::clamp(progress,0.f,1.f):0.f;
@@ -88,6 +121,7 @@ void EnvironmentRenderer::setMapUniforms(Shader& shader) const {
     shader.setFloat("phase",transformation());
     shader.setFloat("time",seconds_);
     if (scene_.forestWorld) {
+        shader.setVec2("outerShell",shards_->radius(),shards_->eclipse());
         shader.setInt("riftCount", static_cast<int>(warnings_.size()));
         glUniform1fv(glGetUniformLocation(shader.ID, "forestWarnings"), static_cast<GLsizei>(warnings_.size()), warnings_.data());
     } else {
@@ -106,12 +140,28 @@ void EnvironmentRenderer::renderSky(const glm::mat4& view, const glm::mat4& proj
     glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDepthMask(GL_FALSE);
     sky_->use(); sky_->setMat4("inverseProjection",glm::inverse(projection));
     sky_->setMat3("inverseViewRotation",glm::transpose(glm::mat3(view)));
+    if (shards_) sky_->setFloat("eclipse",shards_->eclipse());
     setObservatoryUniforms(*sky_);
     sky_->setFloat("phase",transformation()); sky_->setFloat("time",seconds_);
     glBindVertexArray(emptyVao_); glDrawArrays(GL_TRIANGLES,0,3); glBindVertexArray(0);
     glDepthMask(depthWrite); if(depthTest) glEnable(GL_DEPTH_TEST); if(cull) glEnable(GL_CULL_FACE);
 }
+void EnvironmentRenderer::renderShards(const glm::mat4& view,const glm::mat4& projection) {
+    const auto total = shards_->build(view,projection);
+    if (!total) return;
+    // Render with opaque, depth-tested map geometry. Actors and warnings
+    // are drawn afterwards. The translucent spire still owns its front face.
+    shardShader_->use();
+    shardShader_->setMat4("viewProjection",projection*view);
+    glBindVertexArray(shardVao_);
+    glBindBuffer(GL_ARRAY_BUFFER,shardVbo_);
+    glBufferSubData(GL_ARRAY_BUFFER,0,total*sizeof(ShardField::Gem),shards_->data());
+    glDrawArraysInstanced(GL_TRIANGLES,0,6*4*3,static_cast<GLsizei>(total));
+    glBindBuffer(GL_ARRAY_BUFFER,0);
+    glBindVertexArray(0);
+}
 void EnvironmentRenderer::renderDetails(const glm::mat4& view, const glm::mat4& projection) {
+    if (shards_) renderShards(view,projection);
     if (crystalVertices_ != 0) {
         crystal_->use(); crystal_->setMat4("view",view); crystal_->setMat4("projection",projection);
         setObservatoryUniforms(*crystal_);

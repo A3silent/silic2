@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 #include <memory>
+#include <array>
 #include "engine/shader.h"
 #include "engine/camera.h"
 #include "engine/map.h"
@@ -11,16 +12,24 @@
 namespace silic2 {
 
 class EnemyManager; // forward declaration
+class Ascension;
+class Riftspine;
+struct AscensionInput;
+struct AscensionSalvo;
 
 struct WeaponUpdateResult {
     int hits = 0;
     int kills = 0;
     std::vector<EnemyType> killedEnemyTypes;
+    int shots = 0;
+    float heal = 0, selfDamage = 0;
+    glm::vec3 impulse{0};
 };
 
 struct Bullet {
     glm::vec3 position;
     glm::vec3 prevPosition;  // Position last frame — used for swept collision
+    glm::vec3 firingEye;     // Original eye for checking cover before an offset muzzle.
     glm::vec3 velocity;
     glm::vec3 direction;
     bool cameraCentered = false; // ADS sweeps from the eye immediately, without muzzle grace.
@@ -31,8 +40,15 @@ struct Bullet {
     float intensity;
     float length;  // Visual length in meters; collision remains a swept point.
 
+    // Absent for the classic path. A salvo shares one accuracy credit and split.
+    std::shared_ptr<AscensionSalvo> salvo;
+    std::array<uint32_t, 8> pierced{};
+    int piercedCount = 0, remaining = 0, damage = 1;
+    unsigned generation = 0, pellet = 0;
+    bool reflected = false, fragment = false, piercedCore = false;
+
     Bullet(const glm::vec3& pos, const glm::vec3& dir, float spd = 50.0f)
-        : position(pos), prevPosition(pos), direction(glm::normalize(dir)),
+        : position(pos), prevPosition(pos), firingEye(pos), direction(glm::normalize(dir)),
           lifetime(0.0f), maxLifetime(3.0f), speed(spd),
           color(0.12f, 0.30f, 0.42f), intensity(2.0f), length(0.75f) {  // Crystal blue after emission/rim intensity
         velocity = direction * speed;
@@ -96,6 +112,9 @@ public:
     void init();
     WeaponUpdateResult update(float deltaTime, const Map* map,
                               EnemyManager* enemies = nullptr);
+    WeaponUpdateResult updateAscension(float deltaTime, const Map* map, EnemyManager* enemies,
+                                        Ascension& run, const Camera& camera,
+                                        const AscensionInput& input, Riftspine* rift = nullptr);
     void render(const glm::mat4& view, const glm::mat4& projection);
     
     // Hip fire retains its muzzle offset; ADS originates on the camera center ray.
@@ -129,6 +148,7 @@ private:
     void setupGlowMesh();
     void cleanupDeadBullets();
     void cleanupDeadLights();
+    static Bullet createBullet(const Camera& camera, bool centeredAim, float speed);
     float firstWallFraction(const Bullet& bullet, const Map* map) const;
     void createImpactLight(const glm::vec3& position, const glm::vec3& color, float intensity);
     

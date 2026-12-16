@@ -3,7 +3,9 @@
 #include <glm/glm.hpp>
 #include "engine/collision.h"
 #include "engine/game_config.h"
+#include <cstdint>
 #include <memory>
+#include <random>
 
 struct GLFWwindow;
 
@@ -38,7 +40,8 @@ public:
     
     // Process input
     void processInput(GLFWwindow* window, Camera* camera, float deltaTime);
-    void processInput(const PlayerInput& input, Camera* camera, float deltaTime);
+    void processInput(const PlayerInput& input, Camera* camera, float deltaTime,
+                      const PlayerInput& newPress = {}, float movementScale = 1.f);
     void processMouseMovement(Camera* camera, float xoffset, float yoffset);
     
     // Get player position
@@ -51,6 +54,7 @@ public:
     // Get player state
     PlayerState getState() const { return state; }
     float getRollProgress() const;
+    float getRollCooldownRemaining() const { return rollCooldownLeft; }
     void syncRollButtons(bool cHeld, bool jumpHeld) {
         rollHeld = cHeld;
         jumpPressed = jumpHeld;
@@ -63,7 +67,7 @@ public:
     void setPosition(const glm::vec3& pos);
 
     // Respawn: resets all run-local movement, health, camera, and input state
-    void respawn(const glm::vec3& pos);
+    void respawn(const glm::vec3& pos, std::uint64_t cameraSeed = std::minstd_rand::default_seed);
     
     // Get player AABB
     AABB getAABB() const;
@@ -72,6 +76,9 @@ public:
     // Health
     // Returns the actual HP removed after immunity and clamping.
     float takeDamage(float amount);
+    float heal(float amount);
+    void airJump();
+    void applyImpulse(const glm::vec3& displacement, const Map* map);
     float getHp()    const { return currentHp; }
     float getMaxHp() const { return GameConfig::getInstance().player.maxHp; }
     bool  isDead()   const { return currentHp <= 0.0f; }
@@ -109,6 +116,7 @@ private:
     
     // Camera bobbing/shake effects
     float bobTime = 0.0f;
+    std::minstd_rand crystalShake;
     glm::vec3 headBobOffset = glm::vec3(0.0f);
     glm::vec3 cameraShakeOffset = glm::vec3(0.0f);
     
@@ -171,7 +179,7 @@ private:
     void updateFov(float deltaTime);
     
     // Update camera effects
-    void updateCameraEffects(float deltaTime);
+    void updateCameraEffects(float deltaTime, bool crystal);
     
     // Update camera height based on state
     void updateCameraHeight(float deltaTime);

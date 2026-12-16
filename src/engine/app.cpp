@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "engine/app.h"
+#include "engine/app_ascension_routes.h"
 #include "engine/camera.h"
 #include "engine/map.h"
 #include "engine/map_renderer.h"
@@ -8,6 +9,7 @@
 #include "engine/shader.h"
 #include "engine/texture.h"
 #include "engine/game_config.h"
+#include "engine/simple_json.h"
 #include "engine/collision.h"
 #include "player/player.h"
 #include "player/weapon.h"
@@ -16,6 +18,7 @@
 #include "enemy/crystal_combat.h"
 #include "enemy/enemy_projectile_system.h"
 #include "game/run_controller.h"
+#include "game/seed_service.h"
 #include "game/encounter_director.h"
 #include "game/exploration_controller.h"
 #include "hud/hud_renderer.h"
@@ -24,25 +27,30 @@
 #include "character/character_presentation.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
 #include <iomanip>
 #include <optional>
 #include <stdexcept>
+#include <thread>
 #ifdef __APPLE__
 #include <mach/mach.h>
 #endif
 
 namespace silic2 {
-namespace {
-uint64_t residentBytes() {
+uint64_t App::residentBytes() {
 #ifdef __APPLE__
     mach_task_basic_info_data_t info{}; mach_msg_type_number_t count=MACH_TASK_BASIC_INFO_COUNT;
     if(task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count)==KERN_SUCCESS) return info.resident_size;
 #endif
     return 0;
 }
+namespace {
+constexpr float CrystalPerformanceSeconds=210.f;
+constexpr int PerformanceRuns=3;
+
 AABB brushBounds(const Brush& b) {
     glm::vec3 low=b.vertices.front(),high=low;
     for(const auto& v:b.vertices){low=glm::min(low,v);high=glm::max(high,v);} return {low,high};
@@ -67,9 +75,10 @@ App::App(const AppOptions& config):options(config) {
         std::cout<<"OpenGL "<<glGetString(GL_VERSION)<<'\n';
         glEnable(GL_DEPTH_TEST);
         std::filesystem::create_directories(options.outputDirectory);
-        generalConfigFile = "generalconfig.local.json";
-        if (!options.acceptance.empty())
-            generalConfigFile = std::filesystem::path(options.outputDirectory) / generalConfigFile;
+        const auto configRoot = options.acceptance.empty() ? options.configDirectory :
+            std::filesystem::path(options.outputDirectory);
+        if (!configRoot.empty()) std::filesystem::create_directories(configRoot);
+        generalConfigFile = configRoot / "generalconfig.local.json";
         fisheye = FisheyeSettings::load(generalConfigFile);
         runLog.open(options.outputDirectory+"/runs.jsonl",std::ios::app);
         if(!runLog) throw std::runtime_error("Cannot open run log");
@@ -81,8 +90,11 @@ App::App(const AppOptions& config):options(config) {
         runController=std::make_unique<RunController>(options.seed);
         currentMap=std::make_unique<Map>(); mapRenderer=std::make_unique<MapRenderer>();
         pixelRenderer=std::make_unique<PixelRenderer>();
-        const int sceneWidth=isCrystalRoute()?960:gc.render.pixelWidth;
-        const int sceneHeight=isCrystalRoute()?600:gc.render.pixelHeight;
+        const bool highResolution=isCrystalRoute() ||
+            (isAscensionRoute(options.acceptance) && options.acceptance!="ascension-flow" &&
+             !isRiftRoute(options.acceptance));
+        const int sceneWidth=highResolution?960:gc.render.pixelWidth;
+        const int sceneHeight=highResolution?600:gc.render.pixelHeight;
         if(!pixelRenderer->init(sceneWidth,sceneHeight)) throw std::runtime_error("Pixel framebuffer initialization failed");
         camera=std::make_unique<Camera>(); player=std::make_unique<Player>();
         weapon=std::make_unique<Weapon>();weapon->init();
@@ -104,24 +116,52 @@ App::App(const AppOptions& config):options(config) {
         glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,6*sizeof(float),nullptr);glEnableVertexAttribArray(0);
         glVertexAttribPointer(1,3,GL_FLOAT,GL_FALSE,6*sizeof(float),reinterpret_cast<void*>(3*sizeof(float)));glEnableVertexAttribArray(1);glBindVertexArray(0);
         glfwSetWindowUserPointer(window,this);glfwSetFramebufferSizeCallback(window,framebufferSizeCallback);
-        glfwSetKeyCallback(window, keyCallback);
-        glfwSetCursorPosCallback(window,mouseCallback);glfwSetScrollCallback(window,scrollCallback);
-        // This hidden synthetic route invokes focusCallback explicitly; OS focus
-        // delivery is covered by ordinary gameplay, not this deterministic harness.
-        if(options.acceptance!="rifle-ads" && !isCrystalRoute())glfwSetWindowFocusCallback(window,focusCallback);
+        if (!options.offscreenBenchmark) {
+            glfwSetKeyCallback(window, keyCallback);
+            glfwSetMouseButtonCallback(window, mouseButtonCallback);
+            glfwSetCursorPosCallback(window,mouseCallback);glfwSetScrollCallback(window,scrollCallback);
+        }
         setState(GameState::READY);
         int fw,fh;glfwGetFramebufferSize(window,&fw,&fh);
-        if(acceptanceLog) acceptanceLog<<"{\"event\":\"configuration\",\"logical_width\":"<<options.width<<",\"logical_height\":"<<options.height<<",\"framebuffer_width\":"<<fw<<",\"framebuffer_height\":"<<fh<<",\"internal_width\":"<<pixelRenderer->getPixelWidth()<<",\"internal_height\":"<<pixelRenderer->getPixelHeight()<<",\"vsync\":"<<(options.vsync?"true":"false")<<",\"audio_available\":"<<(audio->available()?"true":"false")<<",\"synthetic_input\":true}\n";
+        if(acceptanceLog) {
+            acceptanceLog<<"{\"event\":\"configuration\",\"logical_width\":"<<options.width<<",\"logical_height\":"<<options.height<<",\"framebuffer_width\":"<<fw<<",\"framebuffer_height\":"<<fh<<",\"internal_width\":"<<pixelRenderer->getPixelWidth()<<",\"internal_height\":"<<pixelRenderer->getPixelHeight()<<",\"vsync\":"<<(options.vsync?"true":"false")<<",\"audio_available\":"<<(audio->available()?"true":"false")<<",\"synthetic_input\":true,\"ascension\":"<<((options.ascensionRequested||isAscensionRoute(options.acceptance))?"true":"false");
+            if (options.offscreenBenchmark) {
+                int lw,lh;
+                glfwGetWindowSize(window,&lw,&lh);
+                if (lw!=options.width || lh!=options.height || fw<=0 || fh<=0 ||
+                    glfwGetWindowAttrib(window,GLFW_VISIBLE) || !audio->available())
+                    throw std::runtime_error("Offscreen benchmark requires a hidden drawable and real audio");
+                const auto glName=[](GLenum name) {
+                    const auto* text=reinterpret_cast<const char*>(glGetString(name));
+                    if (!text || !*text) throw std::runtime_error("Missing OpenGL identity");
+                    return SimpleJson(text).toString();
+                };
+                acceptanceLog<<",\"offscreen_benchmark\":true,\"window_visible\":false"
+                             <<",\"gl_renderer\":"<<glName(GL_RENDERER)<<",\"gl_vendor\":"<<glName(GL_VENDOR)
+                             <<",\"gl_version\":"<<glName(GL_VERSION);
+            }
+            acceptanceLog<<"}\n";
+        }
     }catch(...){cleanup();throw;}
 }
 App::~App(){cleanup();}
 bool App::initWindow(){
+#if defined(__APPLE__) && defined(GLFW_COCOA_MENUBAR)
+    if (options.offscreenBenchmark) glfwInitHint(GLFW_COCOA_MENUBAR,GLFW_FALSE);
+#endif
+#if defined(__APPLE__) && defined(GLFW_COCOA_CHDIR_RESOURCES)
+    // main has already resolved all explicit paths relative to the caller.
+    glfwInitHint(GLFW_COCOA_CHDIR_RESOURCES,GLFW_FALSE);
+#endif
     if(!glfwInit())return false;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR,3);glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR,3);glfwWindowHint(GLFW_OPENGL_PROFILE,GLFW_OPENGL_CORE_PROFILE);
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT,GL_TRUE);
+    glfwWindowHint(GLFW_COCOA_RETINA_FRAMEBUFFER,GL_TRUE);
 #endif
-    if(options.acceptance=="rifle-ads" || isCrystalRoute())glfwWindowHint(GLFW_VISIBLE,GL_FALSE);
+    if (options.offscreenBenchmark) glfwWindowHint(GLFW_FOCUSED,GLFW_FALSE);
+    if(options.offscreenBenchmark || options.acceptance=="rifle-ads" || isCrystalRoute() || isAscensionRoute(options.acceptance) ||
+       options.acceptance=="rc-flow")glfwWindowHint(GLFW_VISIBLE,GL_FALSE);
     window=glfwCreateWindow(options.width,options.height,"SILIC2",nullptr,nullptr);
     if(!window)return false;
     glfwMakeContextCurrent(window);glfwSwapInterval(options.vsync?1:0);return true;
@@ -166,93 +206,244 @@ bool App::loadMap(const std::string& path){
     // Build a complete candidate renderer while the previous scene stays alive.
     auto candidateRenderer=std::make_unique<MapRenderer>();
     if(!candidateRenderer->loadMap(*candidate))return false;
-    currentMap=std::move(candidate);
-    mapRenderer=std::move(candidateRenderer);
-    currentMapFile=path;arena=candidateArena;
-    combatLog.close();
-    if (arena && currentMap->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival) {
-        combatLog.open(options.outputDirectory+"/combat-events.jsonl",std::ios::app);
-        if (!combatLog) throw std::runtime_error("Cannot open Crystal combat event log");
+    std::ofstream candidateLog;
+    if (candidateArena && candidate->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival) {
+        candidateLog.open(options.outputDirectory+"/combat-events.jsonl",std::ios::app);
+        if (!candidateLog) {
+            std::cerr << "Cannot open Crystal combat event log\n";
+            return false;
+        }
     }
-    glfwSetWindowTitle(window,(std::string("SILIC2 | ")+currentMap->getDisplayName()).c_str());
+    mapRenderer=std::move(candidateRenderer);
+    currentMap=std::move(candidate);
+    currentMapFile=path;arena=candidateArena;
+    combatLog=std::move(candidateLog);
     director=std::make_unique<EncounterDirector>(definition?*definition:ArenaDefinition{});
+    crystalSurvival=arena && director->isEndless() &&
+                    currentMap->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal;
+    if (options.offscreenBenchmark && !crystalSurvival)
+        throw std::runtime_error("Offscreen benchmark requires Crystal survival");
+    if (options.acceptance=="rc-flow" && !crystalSurvival)
+        throw std::runtime_error("rc-flow requires the endless Crystal map");
+    const bool ascRoute=isAscensionRoute(options.acceptance);
+    if ((ascRoute || options.ascensionRequested) && !crystalSurvival)
+        throw std::runtime_error("Ascension requires the endless Crystal map");
+    selectableMode=crystalSurvival && (options.acceptance.empty() || ascRoute);
+    ascensionMode=selectableMode || options.ascensionRequested;
+    selectedSeed=runController->state().seed;
+    selectedLoadout=Loadout::Needler;
+    if (ascRoute) ascReplay=std::make_unique<AscensionReplay>();
+    // These automated runs control pause and focus on their playback clocks.
+    // A desktop focus change must not insert an extra pause between scripted keys.
+    const bool scriptedFocus=options.offscreenBenchmark || options.acceptance=="rifle-ads" || isCrystalRoute() || ascRoute ||
+        options.acceptance=="rc-flow" || (crystalSurvival && options.acceptance=="flow");
+    glfwSetWindowFocusCallback(window,scriptedFocus ? nullptr : focusCallback);
+    const auto displayName=crystalSurvival ? "CRYSTAL" : currentMap->getDisplayName();
+    glfwSetWindowTitle(window,(std::string("SILIC2 | ")+displayName).c_str());
     exploration=candidateExploration?std::make_unique<ExplorationController>(*currentMap):nullptr;
     enemyManager->setArenaDefinition(definition);
     const bool crystalAura=currentMap->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal;
     groundParticles=createEnhancedGroundParticleSystem(crystalAura?96:2000,crystalAura?GroundParticleSystem::GParticleMode::CRYSTAL:GroundParticleSystem::GParticleMode::FIRE);
     groundParticles->initialize(*currentMap);
     groundParticles->setEnabled((crystalAura||(!arena&&!exploration))&&GameConfig::getInstance().effects.enableGroundParticles);
-    runController->restartRun(path);resetRuntimeState();setState(GameState::READY);return true;
+    // A title preview is not a run. Enter commits the chosen seed and loadout.
+    if (!selectableMode) runController->restartRun(path);
+    resetRuntimeState();
+    setState(GameState::READY);
+    return true;
+}
+
+void App::returnToReady() {
+    if (runController->state().active) {
+        runController->endRoom(RoomResult::Abandoned);
+        runController->endRun(RunEndReason::Quit);
+        runLog << formatRunResult() << '\n';
+        runLog.flush();
+        if (combatLog.is_open()) combatLog.flush();
+        if (ascensionLog.is_open()) ascensionLog.flush();
+        if (riftLog.is_open()) riftLog.flush();
+    }
+    if (!selectableMode) runController->restartRun(currentMapFile);
+    resetRuntimeState();
+    setState(GameState::READY);
+    audio->play(AudioCue::UiSelect,{},0,false);
 }
 
 void App::setState(GameState next){
+    const bool resumeMovement=ascensionMode && next==GameState::PLAYING && gameState==GameState::PAUSED;
+    // Performance and the fixed-step horde observer are mutually exclusive.
+    // Here the pause clock holds the wall time of the actual focus callback.
+    if (next==GameState::PAUSED && crystalSurvival && options.acceptance=="performance")
+        crystalPauseClock=static_cast<float>(glfwGetTime()-modeStarted);
+    input.changeState();
+    if (resumeMovement) input.resumeMovement();
+    if (ascensionMode && next!=GameState::PLAYING) {
+        ascension.cancelFire();
+        ascensionInput={};
+    }
     gameState=next;stateTimer=0;camera->setFirstMouse(true);
     if(next!=GameState::PLAYING && next!=GameState::PAUSED) {
         aim.reset();aimHeld=false;updateFirstPerson(0);
     }
-    glfwSetInputMode(window,GLFW_CURSOR,next==GameState::PLAYING?GLFW_CURSOR_DISABLED:GLFW_CURSOR_NORMAL);
-    audio->setPaused(next==GameState::PAUSED||next==GameState::READY);
+    if (!options.offscreenBenchmark)
+        glfwSetInputMode(window,GLFW_CURSOR,next==GameState::PLAYING?GLFW_CURSOR_DISABLED:GLFW_CURSOR_NORMAL);
+    audio->setPaused(next==GameState::PAUSED || (crystalSurvival ? !focused : next==GameState::READY));
     if(next==GameState::PLAYING) {
         refocused=true;
         camera->syncMovementLeanPosition(player->getPosition());
-        player->syncRollButtons(glfwGetKey(window, GLFW_KEY_C) == GLFW_PRESS,
-                                glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS);
+        player->syncRollButtons(!crystalSurvival && glfwGetKey(window, GLFW_KEY_C)==GLFW_PRESS,
+                                !crystalSurvival && glfwGetKey(window, GLFW_KEY_SPACE)==GLFW_PRESS);
     }
 }
 void App::run(){
+    const bool rcRoute=options.acceptance=="rc-flow";
+    const bool offscreen=options.offscreenBenchmark;
+    const bool hiddenRuns=offscreen && options.acceptance=="performance";
+    size_t updates=0,draws=0,swaps=0,captures=0;
+    auto recordCoverage=[&](int run) {
+        const bool timed=options.acceptance!="restarts";
+        const bool visible=glfwGetWindowAttrib(window,GLFW_VISIBLE)==GLFW_TRUE;
+        const bool device=audio->available();
+        const auto samples=audio->diagnostics().renderedFrames;
+        const auto combat=runController->stats().snapshot().runTime;
+        const bool complete=updates && updates==draws && draws==swaps && !visible && device &&
+            captures==(options.acceptance=="stress" ? 1u : 0u) &&
+            (!timed || (frameTimes.size()+captures==draws && samples &&
+                        combat-double(samples)/AudioSystem::SampleRate<1.0));
+        acceptanceLog<<"{\"event\":\"offscreen_coverage\",\"mode\":\""<<options.acceptance
+                     <<"\",\"run\":"<<run<<",\"updated_frames\":"<<updates<<",\"rendered_frames\":"<<draws
+                     <<",\"swapped_frames\":"<<swaps<<",\"captured_frames\":"<<captures
+                     <<",\"measured_frames\":"<<frameTimes.size()<<",\"audio_frames\":"<<samples
+                     <<",\"audio_available\":"<<(device?"true":"false")<<",\"window_visible\":"<<(visible?"true":"false")
+                     <<",\"passed\":"<<(complete?"true":"false")<<"}\n";
+        if (!complete) throw std::runtime_error("Offscreen benchmark coverage incomplete");
+        updates=draws=swaps=captures=0;
+    };
     std::ofstream completeFrames;
-    if(options.acceptance=="spatial-combat" || options.acceptance=="crystal-horde"){
+    if(options.acceptance=="spatial-combat" || options.acceptance=="crystal-horde" || options.acceptance=="ascension-horde"){
         completeFrames.open(options.outputDirectory+"/frames-complete.csv");
         completeFrames<<"frame,wall_clock_ms,simulation_seconds,captured,measuring,playing,x,y,z,living\n";
     }
     size_t completeFrame=0;
     double previous=glfwGetTime();modeStarted=previous;flowPlaybackSeconds=0;
-    if(!options.acceptance.empty()&&options.acceptance!="screenshots"&&options.acceptance!="flow")setState(GameState::PLAYING);
+    const bool paceReplay=((rcRoute || ascReplay) && options.vsync) ||
+        (options.captureAudioSeconds && (rcRoute || isCrystalRoute() || ascReplay));
+    double replayDeadline=previous;
+    if(!options.acceptance.empty()&&!rcRoute&&!ascReplay&&options.acceptance!="screenshots"&&options.acceptance!="flow") {
+        // The window can already be in the background when the map finishes loading.
+        const bool waitForFocus=!offscreen && crystalSurvival && options.acceptance=="performance" &&
+                                (!focused || glfwGetWindowAttrib(window,GLFW_FOCUSED)!=GLFW_TRUE);
+        setState(waitForFocus ? GameState::PAUSED : GameState::PLAYING);
+    }
+    if (offscreen) modeStarted=previous=glfwGetTime();
     while(!glfwWindowShouldClose(window)){
         frameStarted=glfwGetTime();const double raw=frameStarted-previous;previous=frameStarted;
         // Simulation stability clamp is independent of the uncapped performance record.
         deltaTime=static_cast<float>(std::min(raw,0.05));
         if(isCrystalRoute()) deltaTime=1.f/30.f;
-        const bool measuring=gameState==GameState::PLAYING&&!refocused;
+        if(rcRoute) deltaTime=1.f/60.f;
+        if(ascReplay) deltaTime=options.acceptance=="ascension-flow" ? 1.f/60.f : 1.f/30.f;
+        const bool measuring=gameState==GameState::PLAYING && (offscreen || !refocused);
         // Synthetic flow inputs and assertions share a bounded frame clock.
         // GPU readback / screenshot I/O must not skip an input's press window.
         if(options.acceptance=="flow"||options.acceptance=="camera-lean"||options.acceptance=="rifle-ads")flowPlaybackSeconds+=deltaTime;
-        frameCaptured=false;refocused=false;processInput();
-        if(!options.acceptance.empty())updateAcceptance(deltaTime);
-        update(deltaTime);render();
+        frameCaptured=false;refocused=false;
+        if (rcRoute) updateRcFlow();
+        if (ascensionMode) ascensionInput={};
+        if (ascReplay) updateAscensionReplay();
+        if (!offscreen) processInput();
+        if(!options.acceptance.empty()&&!rcRoute&&!ascReplay)updateAcceptance(deltaTime);
+        if (!ascReplay || !ascReplay->complete) {
+            update(deltaTime);
+            if (offscreen && gameState==GameState::PLAYING) ++updates;
+        }
+        if (ascReplay && !ascReplay->complete && gameState==GameState::PLAYING) {
+            if (isRiftRoute(options.acceptance)) captureRiftPose();
+            else captureAscensionPose();
+        }
+        render();
+        if (offscreen) ++draws;
         glfwSwapBuffers(window);glfwPollEvents();
+        if (offscreen) {
+            if (glGetError()!=GL_NO_ERROR || glfwGetError(nullptr)!=GLFW_NO_ERROR || !audio->available())
+                throw std::runtime_error("Offscreen benchmark rendering or audio failure");
+            ++swaps;
+            if (frameCaptured) ++captures;
+        }
+        // Pace against one running deadline so small wake-up delays do not
+        // accumulate against the audio clock. Rebase after a long stall without
+        // skipping any simulation steps or replay input.
+        if (paceReplay) {
+            replayDeadline+=deltaTime;
+            const double now=glfwGetTime();
+            const double remaining=replayDeadline-now;
+            if (remaining>0) std::this_thread::sleep_for(std::chrono::duration<double>(remaining));
+            else if (remaining<-.100) replayDeadline=now;
+        }
         if(completeFrames.is_open()) {
             auto p=player->getPosition();
             completeFrames<<completeFrame++<<','<<(glfwGetTime()-frameStarted)*1000.0<<','<<runController->stats().snapshot().runTime<<','<<frameCaptured<<','<<measuring<<','<<(gameState==GameState::PLAYING)<<','<<p.x<<','<<p.y<<','<<p.z<<','<<enemyManager->getLiveCount()<<'\n';
         }
         if(measuring&&gameState==GameState::PLAYING&&!frameCaptured&&(options.acceptance=="performance"||options.acceptance=="stress"||options.acceptance=="exploration"||options.acceptance=="spatial-combat"))
             frameTimes.push_back((glfwGetTime()-frameStarted)*1000.0);
+        if (hiddenRuns && runController->stats().snapshot().runTime>=CrystalPerformanceSeconds) {
+            // Finish the last drawn frame before the untimed transition. No
+            // simulation, draw or input poll belongs to the transition itself.
+            const double start=glfwGetTime();
+            recordCoverage(acceptanceRuns+1);
+            recordPerformance();
+            const double recorded=glfwGetTime();
+            const bool again=++acceptanceRuns<PerformanceRuns;
+            if (again) { restartCurrentRun();runLog.flush(); }
+            const double end=again ? glfwGetTime() : recorded;
+            acceptanceLog<<"{\"event\":\"offscreen_transition\",\"run\":"<<acceptanceRuns
+                         <<",\"next_run\":"<<(again ? acceptanceRuns+1 : 0)
+                         <<",\"record_ms\":"<<(recorded-start)*1000<<",\"restart_ms\":"<<(end-recorded)*1000
+                         <<",\"wall_clock_ms\":"<<(end-start)*1000<<"}\n";
+            acceptanceLog.flush();
+            if (!again) break;
+            previous=glfwGetTime();
+        }
     }
-    if(runController->state().active){runController->endRoom(RoomResult::Abandoned);runController->endRun(RunEndReason::Quit);runLog<<runController->stats().formatRunResult()<<'\n';}
+    if (hiddenRuns && acceptanceRuns!=PerformanceRuns)
+        throw std::runtime_error("Incomplete offscreen performance playback");
+    if (offscreen && options.acceptance=="restarts") {
+        if (acceptanceRuns!=options.restartCycles) throw std::runtime_error("Incomplete offscreen restarts");
+        recordCoverage(0);
+    }
+    if (crystalSurvival && options.acceptance=="stress") {
+        // Include the last simulated and drawn stress frame in the coverage
+        // check, but keep its final framebuffer readback out of the timings.
+        if (!frameCaptured || frameTimes.empty() || glfwGetTime()-modeStarted<30)
+            throw std::runtime_error("Incomplete Crystal stress playback");
+        if (glGetError()!=GL_NO_ERROR)
+            throw std::runtime_error("OpenGL error during Crystal stress playback");
+        if (offscreen) recordCoverage(1);
+        recordPerformance();
+    }
+    if (rcRoute) {
+        const bool exited=gameState==GameState::READY && flowStep==4;
+        acceptanceLog<<"{\"event\":\"ready_escape_exits\",\"passed\":"<<(exited?"true":"false")<<"}\n";
+        acceptanceFailed|=!exited;
+    }
+    if (ascReplay && options.acceptance=="ascension-flow") {
+        const bool exited=ascReplay->complete && gameState==GameState::READY;
+        acceptanceLog<<"{\"event\":\"ready_escape_exits\",\"passed\":"<<(exited?"true":"false")<<"}\n";
+        acceptanceFailed|=!exited;
+    }
+    if (ascReplay && !ascReplay->complete) acceptanceFailed=true;
+    if(runController->state().active && (!crystalSurvival || gameState!=GameState::READY)){runController->endRoom(RoomResult::Abandoned);runController->endRun(RunEndReason::Quit);runLog<<formatRunResult()<<'\n';}
+    if (options.captureAudioSeconds) {
+        const bool saved=audio->endCapture(options.outputDirectory+"/mix.wav");
+        acceptanceLog<<"{\"event\":\"audio_capture\",\"saved\":"<<(saved?"true":"false")<<"}\n";
+        if (!saved) throw std::runtime_error("No audio capture saved");
+    }
     if(acceptanceFailed)throw std::runtime_error("Acceptance checks failed; inspect JSONL");
 }
-void App::processInput(){
-    bool esc=glfwGetKey(window,GLFW_KEY_ESCAPE)==GLFW_PRESS;
-    bool enter=glfwGetKey(window,GLFW_KEY_ENTER)==GLFW_PRESS;
-    const bool r=glfwGetKey(window,GLFW_KEY_R)==GLFW_PRESS;
-    bool left=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;
-    if(options.acceptance=="flow") {
-        const double t=flowPlaybackSeconds;
-        enter=t>=.3&&t<.45;
-        esc=(t>=.8&&t<.95)||(t>=1.3&&t<1.45)||(t>=2.2&&t<2.35);
-        left=(t>=2.4&&t<4.2)||(t>=4.4&&t<4.55);
-    }
-    if(esc&&!escWasPressed){if(gameState==GameState::PLAYING)setState(GameState::PAUSED);else if(gameState==GameState::PAUSED)setState(GameState::PLAYING);}
-    if(enter&&!enterWasPressed&&gameState==GameState::READY){setState(GameState::PLAYING);audio->play(AudioCue::UiConfirm,{},0,false);}
-    if((gameState==GameState::ROOM_CLEARED||gameState==GameState::PLAYER_DEAD)&&stateTimer>=1&&((r&&!rWasPressed)||(left&&!leftMouseWasPressed)))restartCurrentRun();
-    escWasPressed=esc;enterWasPressed=enter;rWasPressed=r;leftMouseWasPressed=left;
-    if(gameState==GameState::PLAYING && options.acceptance!="rifle-ads" && !isCrystalRoute())
-        aimHeld=glfwGetMouseButton(window,GLFW_MOUSE_BUTTON_RIGHT)==GLFW_PRESS;
-    if(gameState==GameState::PLAYING&&(options.acceptance.empty()||options.acceptance=="flow")){
-        player->processInput(window,camera.get(),deltaTime);if(left)firePrimary();
-    }
+void App::firePrimary(){
+    if (ascensionMode) { ascensionInput.primary=true; return; }
+    if(weapon->fire(*camera,aimHeld || aim.blend()>0)){runController->stats().recordShot();characters->onPrimaryShot();audio->play(AudioCue::PlayerShot,{},0,false);}
 }
-void App::firePrimary(){if(weapon->fire(*camera,aimHeld || aim.blend()>0)){runController->stats().recordShot();characters->onPrimaryShot();audio->play(AudioCue::PlayerShot,{},0,false);}}
 void App::update(float dt){
     fisheyeFeedbackSeconds = std::max(0.f, fisheyeFeedbackSeconds - dt);
     if(gameState!=GameState::PAUSED)stateTimer+=dt;
@@ -270,7 +461,7 @@ bool App::visible(const glm::vec3& from,const glm::vec3& to)const{
 float App::applyDamage(float amount,DamageSource source,const glm::vec3& origin,bool newEvent){
     // Invulnerability is confined to explicitly labelled synthetic acceptance input.
     const bool syntheticInvulnerable=options.acceptance=="performance"||options.acceptance=="stress"||
-        options.acceptance=="restarts"||options.acceptance=="crystal-horde";
+        options.acceptance=="restarts"||options.acceptance=="crystal-horde"||options.acceptance=="ascension-horde";
     const float actual=syntheticInvulnerable?0:player->takeDamage(amount);
     runController->stats().recordDamage(actual,source,newEvent);
     if(actual>0){damageAge=0;auto dir=origin-camera->getPosition();damageDirection=std::atan2(glm::dot(dir,camera->getRight()),glm::dot(dir,camera->getFront()));if(newEvent)audio->play(AudioCue::PlayerHurt,{},0,false);}
@@ -280,23 +471,49 @@ float App::applyDamage(float amount,DamageSource source,const glm::vec3& origin,
 void App::updatePlaying(float dt){
     aim.update(aimHeld,dt);
     hitAge+=dt;killAge+=dt;damageAge+=dt;
+    if (ascensionMode) {
+        pickAge+=dt;
+        pickupAge=std::min(99.f,pickupAge+dt);
+    }
     // The final roll displacement may land in a step that ends standing or jumping.
     const bool rollStep = player->getState() == PlayerState::ROLLING;
+    const auto fromFeet=previousPlayerPosition;
     player->update(dt,currentMap.get());
     auto pos=player->getPosition();const auto movement=pos-previousPlayerPosition;
     runController->stats().recordMovement(glm::length(glm::vec2(movement.x,movement.z)),player->getState()==PlayerState::SLIDING?MovementState::Sliding:MovementState::Other,dt);
     previousPlayerPosition=pos;camera->setPosition(player->getEyePosition()+player->getCameraOffset());camera->update();
     camera->updateMovementLean(pos,dt,rollStep);
-    const auto result=weapon->update(dt,currentMap.get(),enemyManager.get());
+    const auto previousRift=riftspine.view();
+    const auto result=ascensionMode ? updateAscensionWeapon(dt) : weapon->update(dt,currentMap.get(),enemyManager.get());
+    if (ascensionMode && result.impulse!=glm::vec3(0)) {
+        player->applyImpulse(result.impulse,currentMap.get());
+        pos=player->getPosition();
+        runController->stats().recordMovement(glm::distance(pos,previousPlayerPosition),MovementState::Other,0);
+        previousPlayerPosition=pos;
+        camera->setPosition(player->getEyePosition()+player->getCameraOffset());
+        camera->syncMovementLeanPosition(pos);
+    }
     for(int i=0;i<result.hits;++i){runController->stats().recordHit();hitAge=0;audio->play(AudioCue::Hit,{},0,false);}
     for(auto type:result.killedEnemyTypes){runController->stats().recordKill(type);killAge=0;audio->play(AudioCue::Kill,{},0,false);}
     for(const auto& enemy:enemyManager->getEnemies()){
         if(enemy.isDead()){
-            if (crystalCombat::isCrystalEnemy(enemy.getType()))
+            if (crystalCombat::isCrystalEnemy(enemy.getType()) || isAscensionEnemy(enemy.getType()))
                 logCombat(enemy.getAttackPhase()==AttackPhase::Windup?"killed_during_windup":"killed",enemy.getType(),enemy.getId());
             awaitingFirstThreat.erase(enemy.getId());audio->stopSource(actorAudioSource(enemy.getId()));characters->emit(CharacterEffect::Death,enemy.getAABB().getCenter());
         }
-        else if(enemy.getSecondsSinceDamage()==0)characters->emit(CharacterEffect::Impact,enemy.getAABB().getCenter());
+        else {
+            if(enemy.getSecondsSinceDamage()==0)characters->emit(CharacterEffect::Impact,enemy.getAABB().getCenter());
+            const auto phase=enemy.getAttackPhase();
+            if (crystalSurvival && ((enemy.getType()==EnemyType::VeilRay && (phase==AttackPhase::Windup || phase==AttackPhase::Attack)) ||
+                (enemy.getType()==EnemyType::ForkHound && phase==AttackPhase::Attack) ||
+                (ascensionMode && isAscensionEnemy(enemy.getType()))))
+                audio->setSourcePosition(actorAudioSource(enemy.getId()),enemy.getAABB().getCenter());
+        }
+    }
+    if (ascensionMode && !player->isDead()) updateRiftspine(dt,fromFeet,previousRift);
+    if (ascensionMode && player->isDead()) {
+        finishCurrentRun(RoomResult::PlayerDied,RunEndReason::PlayerDied);
+        return;
     }
     if(arena){
         DirectorInput input;
@@ -330,7 +547,7 @@ void App::updatePlaying(float dt){
                     if (enemyManager->spawn(event.type,event.position)) {
                         const auto id=enemyManager->getEnemies().back().getId();
                         logCombat("spawn", event.type, id);
-                        if (crystalCombat::isCrystalEnemy(event.type))
+                        if (crystalCombat::isCrystalEnemy(event.type) || isAscensionEnemy(event.type))
                             awaitingFirstThreat[id]=runController->stats().snapshot().runTime;
                     }
                     audio->stopSource(riftAudioSource);
@@ -355,8 +572,31 @@ void App::updatePlaying(float dt){
         if(events.completed) { finishCurrentRun(RoomResult::Cleared,RunEndReason::Completed); return; }
     }
     const auto playerBounds=player->getAABB();
+    if (ascensionMode) {
+        enemyManager->setPlayerFacing(camera->getFront());
+        enemyManager->setShardSites(ascension.view().shards);
+    }
     enemyManager->update(dt,pos,currentMap.get(),&playerBounds,hostileProjectiles->activeVolleyCount());
+    if (crystalSurvival && options.acceptance=="stress")
+        checkCrystalStressLoad(enemyManager->count(EnemyType::Chaser),enemyManager->count(EnemyType::Sentry),false);
     for(const auto& action : enemyManager->actions()) handleEnemyAction(action);
+    chaserCueCooldown=std::max(0.f,chaserCueCooldown-dt);
+    if (crystalSurvival && chaserCueCooldown==0 && !player->isDead()) {
+        const Enemy* nearest=nullptr;
+        float closest=2.5f;
+        for (const auto& enemy:enemyManager->getEnemies()) {
+            if (enemy.isDead() || enemy.getType()!=EnemyType::Chaser) continue;
+            const float distance=glm::distance(pos,enemy.getPosition());
+            if (distance<closest && visible(camera->getPosition(),enemy.getAABB().getCenter())) {
+                closest=distance;
+                nearest=&enemy;
+            }
+        }
+        if (nearest) {
+            audio->play(AudioCue::ChaserNear,nearest->getAABB().getCenter(),actorAudioSource(nearest->getId()));
+            chaserCueCooldown=.85f;
+        }
+    }
     const float dps=enemyManager->getContactDps(pos);
     if(dps>0 && !player->isDead()){glm::vec3 origin=pos;for(const auto& e:enemyManager->getEnemies())if(e.isTouchingPlayer(pos)){origin=e.getPosition();break;}applyDamage(dps*dt,DamageSource::EnemyContact,origin,!contactDamageActive);}contactDamageActive=dps>0;
     if(!player->isDead())for(const auto& hit:hostileProjectiles->update(dt,currentMap.get(),player->getAABB())){runController->stats().recordHostileHit();const auto actual=applyDamage(hit.damage,hit.source,hit.origin);
@@ -374,13 +614,20 @@ void App::updateFirstPerson(float dt){
     const auto pos=player->getPosition();
     FirstPersonView fp;fp.aimBlend=aim.blend();fp.speed=glm::length(glm::vec2(player->getVelocity().x,player->getVelocity().z));fp.feet=pos;fp.forward=camera->getFront();fp.grounded=player->isOnGround();fp.sliding=player->getState()==PlayerState::SLIDING;
     fp.rollProgress=player->getRollProgress();
-    if(dt>0 && fp.sliding&&!wasSliding)audio->play(AudioCue::Slide,{},0,false);wasSliding=fp.sliding;characters->update(dt,fp);
+    const bool rolling=player->getState()==PlayerState::ROLLING;
+    if(dt>0 && fp.sliding&&!wasSliding)audio->play(AudioCue::Slide,{},0,false);
+    if(crystalSurvival && dt>0 && rolling&&!wasRolling)audio->play(AudioCue::Roll,{},0,false);
+    wasSliding=fp.sliding;
+    wasRolling=rolling;
+    characters->update(dt,fp);
 }
 void App::finishCurrentRun(RoomResult room,RunEndReason reason){
     if(!runController->state().active)return;
     runController->endRoom(room);runController->endRun(reason);
     if (combatLog.is_open()) combatLog.flush();
-    const auto line=runController->stats().formatRunResult();runLog<<line<<'\n';runLog.flush();std::cout<<line<<'\n';
+    const auto line=formatRunResult();runLog<<line<<'\n';runLog.flush();std::cout<<line<<'\n';
+    if (ascensionLog.is_open()) ascensionLog.flush();
+    if (riftLog.is_open()) riftLog.flush();
     audio->stopAll();hostileProjectiles->clear();
     setState(reason==RunEndReason::Completed?GameState::ROOM_CLEARED:GameState::PLAYER_DEAD);
     audio->play(reason==RunEndReason::Completed?AudioCue::Victory:AudioCue::PlayerDeath,{},0,false);
@@ -397,15 +644,61 @@ glm::vec3 App::getPlayerStartPosition() const {
     return feet;
 }
 void App::resetRuntimeState(){
+    if (crystalSurvival) {
+        GameConfig::getInstance().player.enableGodMode=false;
+        fisheyeFeedbackSeconds=0;
+    }
+    wasRolling=false;
+    chaserCueCooldown=0;
+    const bool preview=selectableMode && !runController->state().active;
+    if (preview) runController->stats()=RunStats{};
+    runController->stats().setCrystalClock(crystalSurvival);
+    runController->stats().setAscension(ascensionMode);
     runController->stats().setExecutionContext(!options.acceptance.empty(),options.acceptance);
-    runController->stats().setContentVersion(currentMap->getContentVersion());
+    runController->stats().setContentVersion(currentMap->getContentVersion() +
+                                             (ascensionMode ? "-ascension-v2" : crystalSurvival ? "-intercept-v2" : ""));
     aim.reset();aimHeld=false;
     awaitingFirstThreat.clear();witnessedTypes.clear();censerInterrupts=0;
     crystalPeakLive=crystalFinalPeak=0;crystalNextSample=0;
     crystalOuterSeconds=crystalSprintSeconds=0;
-    audio->reset();hostileProjectiles->clear();enemyManager->clear();weapon->reset();characters->reset();groundParticles->reset();mapRenderer->resetEnvironment();
+    audio->reset();
+    audio->setCrystalMix(crystalSurvival);
+    audio->setAscensionMix(ascensionMode);
+    if (options.captureAudioSeconds && !captureStarted) {
+        captureStarted=audio->beginCapture(options.captureAudioSeconds);
+        if (!captureStarted) throw std::runtime_error("Audio capture could not start");
+    }
+    hostileProjectiles->clear();enemyManager->clear();weapon->reset();characters->reset();groundParticles->reset();mapRenderer->resetEnvironment();
     if(exploration)exploration->reset();
-    director->reset(runController->state().seed);player->respawn(getPlayerStartPosition());previousPlayerPosition=player->getPosition();
+    const auto seed=preview ? selectedSeed : runController->state().seed;
+    riftspine.reset(seed);
+    ascensionInput={};
+    draftFocusGuard=false;
+    lastAscensionCue=0;
+    pickAge=1000.f;
+    pickupAge=99.f;
+    slidePickup=false;
+    if (ascReplay) {
+        ascReplay->nextAbility=ascReplay->nextSlide=ascReplay->nextRoll=0;
+        ascReplay->windups.fill(0);
+        ascReplay->eclipseSince=-1;
+        ascReplay->pickupFollow=ascReplay->slideFollow=ascReplay->shardsFollow=-1;
+    }
+    if (ascensionMode) {
+        ascension.reset(seed,selectedLoadout);
+        if (!preview && !ascensionLog.is_open()) {
+            ascensionLog.open(options.outputDirectory+"/ascension-events.jsonl",std::ios::app);
+            if (!ascensionLog) throw std::runtime_error("Cannot open Ascension event log");
+            riftLog.open(options.outputDirectory+"/rift-events.jsonl",std::ios::app);
+            if (!riftLog) throw std::runtime_error("Cannot open Riftspine event log");
+        }
+    } else ascension.clear();
+    director->reset(seed,ascensionMode);
+    enemyManager->setAscension(ascensionMode);
+    const auto startPosition=getPlayerStartPosition();
+    if (crystalSurvival) player->respawn(startPosition,SeedService::deriveSeed(seed,"crystal.camera"));
+    else player->respawn(startPosition);
+    previousPlayerPosition=player->getPosition();
     groundParticles->setEmitterPosition(player->getPosition());
     camera->resetOrientation();
     if(const auto* start=currentMap->getPlayerStart()) {
@@ -417,19 +710,35 @@ void App::resetRuntimeState(){
     if(!arena&&!exploration)enemyManager->spawnFromMap(*currentMap);
     contactDamageActive=false;transformationPlayed=false;wasSliding=false;hitAge=killAge=damageAge=1000;damageDirection=0;
     if(options.acceptance=="restarts")logReset();
-    audio->play(AudioCue::Ambience,{},0,false,.5f);
+    audio->play(crystalSurvival ? AudioCue::CrystalAmbience : AudioCue::Ambience,{},0,false,.5f);
 }
 void App::restartCurrentRun(){
     // Stop sound/runtime first, then seed/stats, then entities/presentation/input.
     audio->stopAll();hostileProjectiles->clear();
-    if(runController->state().active){runController->endRoom(RoomResult::Abandoned);runController->endRun(RunEndReason::Restarted);runLog<<runController->stats().formatRunResult()<<'\n';}
+    if(runController->state().active){runController->endRoom(RoomResult::Abandoned);runController->endRun(RunEndReason::Restarted);runLog<<formatRunResult()<<'\n';}
     runController->restartRun(currentMapFile);resetRuntimeState();setState(GameState::PLAYING);
 }
 HudViewModel App::makeHud(const glm::mat4& view, const glm::mat4& projection,
                           const ViewLens& lens) const {
     HudViewModel vm;const auto& s=runController->stats().snapshot();
-    vm.arenaSurvival=arena;vm.mapName=currentMap->getDisplayName();
-    vm.endlessSurvival=arena && director->isEndless();
+    vm.arenaSurvival=arena;
+    vm.mapName=crystalSurvival ? "CRYSTAL" : currentMap->getDisplayName();
+    vm.readySeconds=gameState==GameState::READY ? stateTimer : 0.f;
+    vm.rolling=player->getState()==PlayerState::ROLLING;
+    vm.rollCooldownRemaining=player->getRollCooldownRemaining();
+    vm.rollCooldownDuration=GameConfig::getInstance().player.rollCooldown;
+    vm.lastDamageSource=toString(s.lastDamageSource);
+    vm.endlessSurvival=crystalSurvival;
+    vm.selectableMode=selectableMode;
+    vm.ascensionMode=ascensionMode;
+    vm.focused=focused;
+    if (ascensionMode) {
+        vm.ascension=&ascension.view();
+        vm.pickAge=pickAge;
+        vm.pickupAge=pickupAge;
+        vm.slidePickup=slidePickup;
+        if (!options.offscreenBenchmark) vm.hoveredCard=cardAtCursor();
+    }
     if (vm.endlessSurvival) {
         vm.pressureStage=director->pressureStage();
         if (vm.pressureStage<4) vm.nextSurgeSeconds=static_cast<int>((vm.pressureStage+1)*EncounterDirector::PressureInterval);
@@ -442,6 +751,7 @@ HudViewModel App::makeHud(const glm::mat4& view, const glm::mat4& projection,
     vm.hp=player->getHp();vm.maxHp=player->getMaxHp();vm.combatSeconds=s.runTime;vm.cleanup=arena&&director->generationFinished();vm.livingEnemies=static_cast<int>(enemyManager->getLiveCount());
     vm.resultLockRemaining=std::max(0.f,1-stateTimer);vm.kills=s.kills;vm.shotsFired=s.shotsFired;vm.shotsHit=s.shotsHit;vm.actualHpLoss=s.damageTaken;vm.fatalSource=toString(s.fatalSource);vm.seed=s.seed;vm.audioStatus=!audio->available()?HudAudioStatus::Unavailable:(audio->muted()?HudAudioStatus::Muted:HudAudioStatus::Available);
     vm.crosshairOpacity=1.f-aim.blend();
+    if (selectableMode && gameState==GameState::READY) vm.seed=selectedSeed;
     vm.fisheyeEnabled = fisheye.enabled;
     vm.fisheyeHipStrength = static_cast<float>(fisheye.hipStrength);
     vm.showFisheyeFeedback = gameState == GameState::PLAYING && fisheyeFeedbackSeconds > 0.f;
@@ -463,6 +773,14 @@ HudViewModel App::makeHud(const glm::mat4& view, const glm::mat4& projection,
     if(layout.hasFloor){vm.mapMinXZ=layout.minXZ;vm.mapMaxXZ=layout.maxXZ;}
     if(arena){auto warnings=director->warningProgress();for(size_t i=0;i<layout.rifts.size();++i){auto r=layout.rifts[i];vm.rifts.push_back({{r.x,r.z},warnings[i]>=0});}}
     const glm::mat4 viewProjection = projection * view;
+    if (ascensionMode && riftspine.view().active &&
+        (gameState==GameState::PLAYING || gameState==GameState::PAUSED)) {
+        vm.riftspine=&riftspine.view();
+        vm.riftFeetY=player->getPosition().y;
+        const auto& r=*vm.riftspine;
+        vm.riftCoreVisible=r.exposed && hudPosition(viewProjection,r.core,lens).has_value() &&
+                           visible(camera->getPosition(),r.core);
+    }
     for(const auto& enemy:enemyManager->getEnemies()){
         const auto bounds=enemy.getAABB();
         HudEnemy e;auto pos=enemy.getPosition(),center=bounds.getCenter();e.worldXZ={pos.x,pos.z};e.hp=enemy.getHp();e.maxHp=enemy.getMaxHp();e.alive=!enemy.isDead();e.sentry=enemy.getType()==EnemyType::Sentry;e.secondsSinceDamage=enemy.getSecondsSinceDamage();
@@ -481,10 +799,11 @@ void App::renderProjectiles(const glm::mat4& view,const glm::mat4& projection){
     }glBindVertexArray(0);
 }
 void App::render(){
-    int fw,fh,lw,lh;glfwGetFramebufferSize(window,&fw,&fh);glfwGetWindowSize(window,&lw,&lh);if(fw<=0||fh<=0)return;
-    if(options.acceptance=="stress") {
-        while(hostileProjectiles->size()<32) hostileProjectiles->spawn({float(hostileProjectiles->size()%8)-4,1,-8},{0,0,1});
-    }
+    int fw,fh,lw,lh;glfwGetFramebufferSize(window,&fw,&fh);glfwGetWindowSize(window,&lw,&lh);
+    if (options.offscreenBenchmark && (fw<=0 || fh<=0 || lw!=options.width || lh!=options.height))
+        throw std::runtime_error("Offscreen benchmark drawable unavailable or resized");
+    if(fw<=0||fh<=0||lw<=0||lh<=0)return;
+    if(options.acceptance=="stress") fillStressProjectiles();
     pixelRenderer->beginPixelRender();glEnable(GL_DEPTH_TEST);glDepthMask(GL_TRUE);
     const float aspect = static_cast<float>(fw) / fh;
     const auto lens = ViewLens::forPlayer(aim.blend(), aspect, fisheye);
@@ -498,33 +817,50 @@ void App::render(){
         mapRenderer->addDynamicLight(player->getPosition()+glm::vec3(0,1.4f,0),{.28f,.72f,1.f},.9f,18.f);
     if(exploration)mapRenderer->setObservationState(exploration->snapshot().observationProgress,exploration->snapshot().calibrated);
     mapRenderer->setEnvironmentTime(runController->stats().snapshot().runTime);mapRenderer->setRiftWarnings(arena?director->warningProgress():std::vector<float>{});
+    mapRenderer->setAscension(ascensionMode ? &ascension.view() : nullptr);
     mapRenderer->render(view,projection);
     const bool translucentForest=currentMap->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal;
     if(!translucentForest)weapon->render(view,projection);
     std::vector<CharacterView> cv;for(const auto& e:enemyManager->getEnemies())if(!e.isDead()){
         CharacterView c;c.type=e.getType();c.position=e.getPosition();c.heading=e.getHeading();c.dimensions=e.getDimensions();
         c.crystalMinion=arena && director->isEndless();
+        c.enemyId=e.getId();c.lockedTarget=e.getLockedTarget();
         c.attackPhase=e.getAttackPhase();c.attackProgress=e.getPhaseProgress();c.interruptHits=e.getInterruptHits();
-        c.attackStart=e.getSweepStart();c.attackEnd=e.getType()==EnemyType::VeilRay?e.getSweepEnd():e.getLockedTarget();
+        c.attackStart=e.getSweepStart();
+        c.attackEnd=(e.getType()==EnemyType::VeilRay || e.getType()==EnemyType::Harrier ||
+                     e.getType()==EnemyType::Spawner) ? e.getSweepEnd() : e.getLockedTarget();
         c.charging=e.isCharging();c.chargeProgress=e.getChargeProgress();c.aimLocked=e.isAimLocked();c.hitFlash=e.getHitFlash();c.phase=e.getId()*.731f;c.movement=glm::clamp(e.getMovementSpeed()/(e.getType()==EnemyType::ForkHound?crystalCombat::HoundApproach:3.f),0.f,1.f);cv.push_back(c);
     }
+    characters->setAscension(ascensionMode ? &ascension.view() : nullptr);
+    const bool showRift=ascensionMode && riftspine.view().active &&
+        (gameState==GameState::PLAYING || gameState==GameState::PAUSED);
+    characters->setRiftspine(showRift ? &riftspine.view() : nullptr);
     characters->renderWorld(view,projection,cv);
     std::vector<glm::vec3> landingPositions;
     for (const auto& orb : hostileProjectiles->projectiles())
         if (orb.ballistic) landingPositions.push_back(orb.target);
     if (!landingPositions.empty()) characters->renderImpactWarnings(view,projection,landingPositions);
     renderProjectiles(view,projection);
+    if (crystalSurvival && options.acceptance=="stress") {
+        size_t chasers=0,sentries=0;
+        for (const auto& actor:cv) {
+            chasers+=actor.crystalMinion && actor.type==EnemyType::Chaser;
+            sentries+=actor.crystalMinion && actor.type==EnemyType::Sentry;
+        }
+        checkCrystalStressLoad(chasers,sentries,true);
+    }
     if(!translucentForest&&!arena&&!exploration&&GameConfig::getInstance().effects.enableGroundParticles)groundParticles->render(view,projection);
     if(translucentForest){
         mapRenderer->renderTranslucent(view,projection);weapon->render(view,projection);
         groundParticles->render(view,projection);
     }
-    characters->renderFirstPerson(projection, lens.overscanFactor());
-    if(!pendingScreenshot.empty())captureScreenshot(pendingScreenshot+"-scene",pixelRenderer->getPixelWidth(),pixelRenderer->getPixelHeight());
+    if (!crystalSurvival || gameState!=GameState::READY) characters->renderFirstPerson(projection, lens.overscanFactor(), crystalSurvival);
+    if(!pendingScreenshot.empty() && !(ascReplay && ascReplay->riftBurst))
+        captureScreenshot(pendingScreenshot+"-scene",pixelRenderer->getPixelWidth(),pixelRenderer->getPixelHeight());
     pixelRenderer->endPixelRender(fw,fh,lens);
     hudRenderer->render(makeHud(view,projection,lens),lw,lh,fw,fh);
     if(!pendingScreenshot.empty()){captureScreenshot(pendingScreenshot);pendingScreenshot.clear();}
-    if((isCrystalRoute()||options.acceptance=="flow"||options.acceptance=="screenshots"||options.acceptance=="spatial-combat"||options.acceptance=="camera-lean"||options.acceptance=="rifle-ads")&&glGetError()!=GL_NO_ERROR)
+    if((ascReplay||isCrystalRoute()||options.acceptance=="rc-flow"||options.acceptance=="flow"||options.acceptance=="screenshots"||options.acceptance=="spatial-combat"||options.acceptance=="camera-lean"||options.acceptance=="rifle-ads")&&glGetError()!=GL_NO_ERROR)
         throw std::runtime_error("OpenGL error during runtime acceptance render");
     if(options.acceptance=="flow") {
         if(screenshotStage==0&&gameState==GameState::READY){captureScreenshot("flow-ready");++screenshotStage;}
@@ -532,7 +868,7 @@ void App::render(){
         else if(screenshotStage==2&&gameState==GameState::PLAYER_DEAD){captureScreenshot("flow-dead");++screenshotStage;}
         else if(screenshotStage==3&&runController->state().runIndex==2){captureScreenshot("flow-restart");++screenshotStage;}
     }
-    if(options.acceptance=="performance"&&gameState==GameState::ROOM_CLEARED) captureScreenshot("won-run-"+std::to_string(acceptanceRuns+1));
+    if(options.acceptance=="performance"&&gameState==GameState::ROOM_CLEARED&&acceptanceRuns<3) captureScreenshot("won-run-"+std::to_string(acceptanceRuns+1));
     if(options.acceptance=="screenshots"){
         const double elapsed=glfwGetTime()-modeStarted;
         if(screenshotStage==0){captureScreenshot("ready");++screenshotStage;}
@@ -553,16 +889,31 @@ void App::logReset(){
     glFinish(); // Complete queued rendering before comparing resident memory.
     const auto& s=runController->stats().snapshot();const auto ad=audio->diagnostics();auto warnings=director->warningProgress();
     const size_t warningCount=std::count_if(warnings.begin(),warnings.end(),[](float p){return p>=0;});
-    const bool clean=enemyManager->getLiveCount()==0&&hostileProjectiles->size()==0&&weapon->getActiveBulletCount()==0&&weapon->getActiveImpactLightCount()==0&&characters->activeEffectCount()==0&&ad.activeVoices==0&&warningCount==0&&s.kills==0&&s.shotsFired==0&&s.runTime==0&&s.damageTaken==0&&s.hostileHits==0&&s.hostileShots==0&&s.fatalSource==DamageSource::Unknown&&director->combatSeconds()==0&&mapRenderer->getEnvironmentTime()==0&&player->getHp()==100;
+    const bool clean=(!ascensionMode || cleanAscension()) && enemyManager->getLiveCount()==0&&hostileProjectiles->size()==0&&weapon->getActiveBulletCount()==0&&weapon->getActiveImpactLightCount()==0&&characters->activeEffectCount()==0&&ad.activeVoices==0&&warningCount==0&&s.kills==0&&s.shotsFired==0&&s.runTime==0&&s.damageTaken==0&&s.hostileHits==0&&s.hostileShots==0&&s.fatalSource==DamageSource::Unknown&&director->combatSeconds()==0&&mapRenderer->getEnvironmentTime()==0&&player->getHp()==100;
     acceptanceFailed|=!clean;
-    acceptanceLog<<"{\"event\":\"reset\",\"run_index\":"<<s.runIndex<<",\"clean\":"<<(clean?"true":"false")<<",\"entities\":"<<enemyManager->getLiveCount()<<",\"hostile_projectiles\":"<<hostileProjectiles->size()<<",\"player_projectiles\":"<<weapon->getActiveBulletCount()<<",\"impact_lights\":"<<weapon->getActiveImpactLightCount()<<",\"character_effects\":"<<characters->activeEffectCount()<<",\"warnings\":"<<warningCount<<",\"voices\":"<<ad.activeVoices<<",\"stats_time\":"<<s.runTime<<",\"stats_kills\":"<<s.kills<<",\"stats_shots\":"<<s.shotsFired<<",\"stats_damage\":"<<s.damageTaken<<",\"stats_hostile_shots\":"<<s.hostileShots<<",\"stats_hostile_hits\":"<<s.hostileHits<<",\"fatal_source\":\""<<toString(s.fatalSource)<<"\",\"director_time\":"<<director->combatSeconds()<<",\"environment_time\":"<<mapRenderer->getEnvironmentTime()<<",\"hp\":"<<player->getHp()<<",\"rss_bytes\":"<<residentBytes()<<"}\n";acceptanceLog.flush();
+    acceptanceLog<<"{\"event\":\"reset\",\"run_index\":"<<s.runIndex;
+    if (ascensionMode) logProgressState();
+    acceptanceLog<<",\"clean\":"<<(clean?"true":"false")<<",\"entities\":"<<enemyManager->getLiveCount()<<",\"hostile_projectiles\":"<<hostileProjectiles->size()<<",\"player_projectiles\":"<<weapon->getActiveBulletCount()<<",\"impact_lights\":"<<weapon->getActiveImpactLightCount()<<",\"character_effects\":"<<characters->activeEffectCount()<<",\"warnings\":"<<warningCount<<",\"voices\":"<<ad.activeVoices<<",\"stats_time\":"<<s.runTime<<",\"stats_kills\":"<<s.kills<<",\"stats_shots\":"<<s.shotsFired<<",\"stats_damage\":"<<s.damageTaken<<",\"stats_hostile_shots\":"<<s.hostileShots<<",\"stats_hostile_hits\":"<<s.hostileHits<<",\"fatal_source\":\""<<toString(s.fatalSource)<<"\",\"director_time\":"<<director->combatSeconds()<<",\"environment_time\":"<<mapRenderer->getEnvironmentTime()<<",\"hp\":"<<player->getHp()<<",\"rss_bytes\":"<<residentBytes()<<"}\n";acceptanceLog.flush();
 }
 void App::recordPerformance(){
     if(frameTimes.empty())return;
     auto sorted=frameTimes;std::sort(sorted.begin(),sorted.end());auto quantile=[&](double p){return sorted[static_cast<size_t>((sorted.size()-1)*p)];};
     size_t streak=0,longest=0;for(double ms:frameTimes){streak=ms>50?streak+1:0;longest=std::max(longest,streak);}
-    if(options.acceptance=="stress") acceptanceLog<<"{\"event\":\"stress_load\",\"chasers\":"<<enemyManager->count(EnemyType::Chaser)<<",\"sentries\":"<<enemyManager->count(EnemyType::Sentry)<<",\"hostile_projectiles\":"<<hostileProjectiles->size()<<",\"environment_particles\":"<<mapRenderer->getEnvironmentParticleCount()<<"}\n";
-    const bool pass=quantile(.95)<=20&&quantile(.99)<=33.3&&longest<3;
+    bool loadComplete=true;
+    if(options.acceptance=="stress") {
+        acceptanceLog<<"{\"event\":\"stress_load\",\"chasers\":"<<enemyManager->count(EnemyType::Chaser)
+                     <<",\"sentries\":"<<enemyManager->count(EnemyType::Sentry)
+                     <<",\"hostile_projectiles\":"<<hostileProjectiles->size()
+                     <<",\"environment_particles\":"<<mapRenderer->getEnvironmentParticleCount();
+        if (crystalSurvival) {
+            loadComplete=stressUpdatedFrames==stressRenderedFrames && stressRenderedFrames>=frameTimes.size() &&
+                         stressExtraChasers==8;
+            acceptanceLog<<",\"updated_frames\":"<<stressUpdatedFrames<<",\"rendered_frames\":"<<stressRenderedFrames
+                         <<",\"extra_chasers\":"<<stressExtraChasers<<",\"passed\":"<<(loadComplete?"true":"false");
+        }
+        acceptanceLog<<"}\n";
+    }
+    const bool pass=loadComplete&&quantile(.95)<=20&&quantile(.99)<=33.3&&longest<3;
     acceptanceFailed|=!pass;
     acceptanceLog<<std::setprecision(8)<<"{\"event\":\"performance\",\"run\":"<<acceptanceRuns+1<<",\"combat_seconds\":"<<runController->stats().snapshot().runTime<<",\"frames\":"<<frameTimes.size()<<",\"p95_ms\":"<<quantile(.95)<<",\"p99_ms\":"<<quantile(.99)<<",\"max_ms\":"<<sorted.back()<<",\"longest_over_50ms\":"<<longest<<",\"passed\":"<<(pass?"true":"false")<<",\"rss_bytes\":"<<residentBytes()<<",\"audio_frames\":"<<audio->diagnostics().renderedFrames<<"}\n";
     std::ofstream raw(options.outputDirectory+"/frames-"+options.acceptance+"-"+std::to_string(acceptanceRuns+1)+".csv");raw<<"frame,wall_clock_ms\n";for(size_t i=0;i<frameTimes.size();++i)raw<<i<<','<<frameTimes[i]<<'\n';
@@ -604,7 +955,7 @@ void App::updateAdsAcceptance(float dt){
         focusCallback(window,0);pendingScreenshot="ads-paused";++flowStep;
     }else if(flowStep==5 && t>1.55f){
         aimHeld=false;check("focus_pause_freezes_ads",gameState==GameState::PAUSED && adsFrozenBlend==1 && aim.blend()==adsFrozenBlend && runController->stats().snapshot().runTime==flowFrozenTime);
-        setState(GameState::PLAYING);check("resume_resets_mouse_sampling",camera->isFirstMouse());++flowStep;
+        focusCallback(window,1);setState(GameState::PLAYING);check("resume_resets_mouse_sampling",camera->isFirstMouse());++flowStep;
     }else if(flowStep==6 && t>1.8f){
         check("released_during_pause_returns_to_hip",aim.blend()==0);pendingScreenshot="released";++flowStep;
     }else if(flowStep==7 && t>1.95f){aimHeld=true;++flowStep;
@@ -616,8 +967,10 @@ void App::updateAdsAcceptance(float dt){
         restartCurrentRun();check("restart_clears_ads",aim.blend()==0 && !aimHeld);pendingScreenshot="ads-restart";++flowStep;
     }else if(flowStep==11 && t>2.9f){
         aimHeld=true;aim.update(true,.16f);const auto original=currentMapFile;
-        const bool switched=loadMap("res/maps/hollow_orbit_arena.json");
-        check("map_switch_clears_ads",switched && aim.blend()==0 && !aimHeld && gameState==GameState::READY);
+        // The stand-alone Crystal bundle deliberately ships just one map.
+        const bool switched=loadMap(options.crystalBundle ? original : HollowMap);
+        check(options.crystalBundle ? "crystal_reload_clears_ads" : "map_switch_clears_ads",
+              switched && aim.blend()==0 && !aimHeld && gameState==GameState::READY);
         const bool returned=loadMap(original);check("forest_return_clears_ads",returned && aim.blend()==0 && !aimHeld);
         setState(GameState::PLAYING);++flowStep;
     }else if(flowStep==12 && t>3.15f){
@@ -650,12 +1003,16 @@ void App::updateAcceptance(float dt){
     if(options.acceptance=="exploration"){updateExplorationAcceptance(dt);return;}
     const double elapsed=options.acceptance=="flow"?flowPlaybackSeconds:glfwGetTime()-modeStarted;
     if(options.acceptance=="flow") {
-        auto check=[&](const char* name,bool passed){acceptanceFailed|=!passed;acceptanceLog<<"{\"event\":\"flow_check\",\"check\":\""<<name<<"\",\"passed\":"<<(passed?"true":"false")<<"}\n";};
+        auto check=[&](const char* name,bool passed) {
+            acceptanceFailed|=!passed;
+            acceptanceLog<<"{\"event\":\"flow_check\",\"check\":\""<<name<<"\",\"passed\":"<<(passed?"true":"false")
+                         <<",\"seconds\":"<<elapsed<<",\"state\":"<<static_cast<int>(gameState)<<"}\n";
+        };
         const auto& stats=runController->stats().snapshot();
         if(flowStep==0&&elapsed>.15){check("ready_excludes_time",gameState==GameState::READY&&stats.runTime==0);++flowStep;}
         else if(flowStep==1&&elapsed>1.0){check("escape_pauses",gameState==GameState::PAUSED);flowFrozenTime=stats.runTime;flowFrozenPosition=player->getPosition();flowAudioFrames=audio->diagnostics().renderedFrames;++flowStep;}
         else if(flowStep==2&&elapsed>1.2){check("pause_freezes_simulation_and_audio",stats.runTime==flowFrozenTime&&player->getPosition()==flowFrozenPosition&&audio->diagnostics().renderedFrames==flowAudioFrames);++flowStep;}
-        else if(flowStep==3&&elapsed>1.8){check("escape_resumes",gameState==GameState::PLAYING);focusCallback(window,0);check("focus_callback_pauses_and_releases_cursor",gameState==GameState::PAUSED&&camera->isFirstMouse()&&glfwGetInputMode(window,GLFW_CURSOR)==GLFW_CURSOR_NORMAL);++flowStep;}
+        else if(flowStep==3&&elapsed>1.8){check("escape_resumes",gameState==GameState::PLAYING);focusCallback(window,0);check("focus_callback_pauses_and_releases_cursor",gameState==GameState::PAUSED&&camera->isFirstMouse()&&glfwGetInputMode(window,GLFW_CURSOR)==GLFW_CURSOR_NORMAL);focusCallback(window,1);++flowStep;}
         else if(flowStep==4&&elapsed>2.5){check("resume_recaptures_cursor",gameState==GameState::PLAYING&&glfwGetInputMode(window,GLFW_CURSOR)==GLFW_CURSOR_DISABLED);applyDamage(200,DamageSource::EnemyProjectile,player->getPosition()+glm::vec3(0,0,-3));++flowStep;}
         else if(flowStep==5&&elapsed>2.8){check("death_actual_damage_and_source",gameState==GameState::PLAYER_DEAD&&stats.damageTaken==100&&stats.fatalSource==DamageSource::EnemyProjectile);++flowStep;}
         else if(flowStep==6&&elapsed>3.8){check("held_fire_cannot_skip_result",gameState==GameState::PLAYER_DEAD&&stats.runIndex==1);++flowStep;}
@@ -669,13 +1026,41 @@ void App::updateAcceptance(float dt){
         if(elapsed>5)glfwSetWindowShouldClose(window,GL_TRUE);return;
     }
     if(gameState==GameState::PAUSED) {
-        acceptanceLog<<"{\"event\":\"synthetic_resume\",\"reason\":\"acceptance automation resumes after focus pause\"}\n";
+        if (options.offscreenBenchmark) throw std::runtime_error("Unexpected pause during offscreen benchmark");
+        if (crystalSurvival && options.acceptance=="performance") {
+            // Resuming before focus returns would run combat with a paused mixer.
+            if (!focused || glfwGetWindowAttrib(window,GLFW_FOCUSED)!=GLFW_TRUE) return;
+            acceptanceLog<<"{\"event\":\"synthetic_resume\",\"reason\":\"acceptance automation resumes after focus pause\""
+                         <<",\"run\":"<<acceptanceRuns+1
+                         <<",\"combat_seconds\":"<<runController->stats().snapshot().runTime
+                         <<",\"paused_wall_seconds\":"<<std::max(0.0,elapsed-crystalPauseClock)
+                         <<",\"audio_frames\":"<<audio->diagnostics().renderedFrames<<"}\n";
+        } else {
+            acceptanceLog<<"{\"event\":\"synthetic_resume\",\"reason\":\"acceptance automation resumes after focus pause\"}\n";
+        }
         setState(GameState::PLAYING);
     }
     if(options.acceptance=="restarts"){
         if(acceptanceFrames++==0){
             enemyManager->spawn(EnemyType::Chaser,{3,0,10});enemyManager->spawn(EnemyType::Sentry,{8,0,10});
             hostileProjectiles->spawn({0,1,10},{0,0,1});firePrimary();characters->emit(CharacterEffect::Impact,{0,1,11});audio->play(AudioCue::SentryCharge,{8,1,10},10001);
+        }
+        if (ascensionMode) {
+            const auto& view=ascension.view();
+            if (acceptanceRuns==0) {
+                // Exercise an earned upgrade before the repeated short restarts.
+                if (view.pending>0) selectBenchmarkAugment();
+                for (const auto& enemy:enemyManager->getEnemies()) {
+                    if (enemy.isDead() || enemy.getType()!=EnemyType::Chaser) continue;
+                    camera->setDirection(enemy.getAABB().getCenter()-camera->getPosition());
+                    break;
+                }
+                if (view.stats.specials==0 && view.elapsed>.15f) ascensionInput.special=true;
+            }
+            ascensionInput.primary=true;
+            if (view.elapsed>25.f) throw std::runtime_error("Incomplete Ascension restart exercise");
+            if ((acceptanceRuns==0 && (view.picks==0 || view.stats.kills==0)) ||
+                weapon->getActiveBulletCount()==0) return;
         }
         if(stateTimer>=(acceptanceRuns%2==0?.4f:1.5f)){
             // Re-populate transient state immediately before reset; alternating
@@ -689,15 +1074,17 @@ void App::updateAcceptance(float dt){
             auto warningProgress=director->warningProgress();
             const auto warningCount=std::count_if(warningProgress.begin(),warningProgress.end(),[](float p){return p>=0;});
 
-            acceptanceLog<<"{\"event\":\"before_reset\",\"cycle\":"<<acceptanceRuns+1<<",\"entities\":"<<enemyManager->getLiveCount()<<",\"hostile_projectiles\":"<<hostileProjectiles->size()<<",\"player_projectiles\":"<<weapon->getActiveBulletCount()<<",\"warnings\":"<<warningCount<<",\"damage_taken\":"<<runController->stats().snapshot().damageTaken<<",\"stats_shots\":"<<runController->stats().snapshot().shotsFired<<",\"voices\":"<<audio->diagnostics().activeVoices<<",\"audio_frames\":"<<audio->diagnostics().renderedFrames<<",\"rss_bytes\":"<<residentBytes()<<"}\n";
+            acceptanceLog<<"{\"event\":\"before_reset\",\"cycle\":"<<acceptanceRuns+1;
+            if (ascensionMode) logProgressState();
+            acceptanceLog<<",\"entities\":"<<enemyManager->getLiveCount()<<",\"hostile_projectiles\":"<<hostileProjectiles->size()<<",\"player_projectiles\":"<<weapon->getActiveBulletCount()<<",\"warnings\":"<<warningCount<<",\"damage_taken\":"<<runController->stats().snapshot().damageTaken<<",\"stats_shots\":"<<runController->stats().snapshot().shotsFired<<",\"voices\":"<<audio->diagnostics().activeVoices<<",\"audio_frames\":"<<audio->diagnostics().renderedFrames<<",\"rss_bytes\":"<<residentBytes()<<"}\n";
             ++acceptanceRuns;restartCurrentRun();acceptanceFrames=0;if(acceptanceRuns>=options.restartCycles)glfwSetWindowShouldClose(window,GL_TRUE);
         }return;
     }
-    if(options.acceptance=="performance"){
+    if(options.acceptance=="performance" && !options.offscreenBenchmark){
         const float seconds=runController->stats().snapshot().runTime;
-        if(gameState==GameState::ROOM_CLEARED || (director->isEndless() && seconds>=210.f)){
+        if(gameState==GameState::ROOM_CLEARED || (director->isEndless() && seconds>=CrystalPerformanceSeconds)){
             recordPerformance();++acceptanceRuns;
-            if(acceptanceRuns>=3)glfwSetWindowShouldClose(window,GL_TRUE);
+            if(acceptanceRuns>=PerformanceRuns)glfwSetWindowShouldClose(window,GL_TRUE);
             else restartCurrentRun();
             return;
         }
@@ -707,13 +1094,14 @@ void App::updateAcceptance(float dt){
     }
     if(options.acceptance=="stress"){
         mapRenderer->setEnvironmentParticleCount(2000);
-        const auto& a=director->arenaDefinition();
-        const size_t chaserLimit=director->isEndless() ? EncounterDirector::crystalMaxAlive(EnemyType::Chaser) : EncounterDirector::ChaserCap;
-        for(size_t i=enemyManager->count(EnemyType::Chaser);i<chaserLimit;++i)
-            if(!enemyManager->spawn(EnemyType::Chaser,{float(i%6)*2-5,0,-12})) break;
-        while(enemyManager->count(EnemyType::Sentry)<3)enemyManager->spawn(EnemyType::Sentry,a.sentryPositions[enemyManager->count(EnemyType::Sentry)]);
-        while(hostileProjectiles->size()<32)hostileProjectiles->spawn({float(hostileProjectiles->size()%8)-4,1,-8},{0,0,1});
-        if(elapsed>30){captureScreenshot("stress");recordPerformance();glfwSetWindowShouldClose(window,GL_TRUE);return;}
+        populateStressEnemies();
+        fillStressProjectiles();
+        if(elapsed>30) {
+            if (crystalSurvival) pendingScreenshot="stress";
+            else { captureScreenshot("stress"); recordPerformance(); }
+            glfwSetWindowShouldClose(window,GL_TRUE);
+            return;
+        }
     }
     if(gameState!=GameState::PLAYING)return;
     // Deterministic synthetic orbit and aim; uses ordinary Weapon::fire and collisions.
@@ -724,7 +1112,15 @@ void App::updateAcceptance(float dt){
         auto center=e.getAABB().getCenter();float distance=glm::length(center-camera->getPosition());
         if(distance<best&&visible(camera->getPosition(),center)){best=distance;target=center;found=true;}
     }
-    camera->setDirection(target-camera->getPosition());if(found&&options.acceptance=="performance")firePrimary();
+    camera->setDirection(target-camera->getPosition());
+    if (options.acceptance=="performance") {
+        if (ascensionMode) {
+            const auto& v=ascension.view();
+            if (v.pending>0) selectBenchmarkAugment();
+            ascensionInput.special=found && v.specialCooldown<=0 && v.charge>=v.rules->emitter(v.loadout).cost;
+        }
+        if(found)firePrimary();
+    }
     (void)dt;
 }
 void App::updateExplorationAcceptance(float dt) {
@@ -838,39 +1234,4 @@ void App::updateSpatialCombatAcceptance(float dt) {
     if(stats.shotsFired!=combatLastShots){combatLastShots=stats.shotsFired;if(combatLastShots%25==0)acceptanceLog<<"{\"event\":\"combat_pressure\",\"seconds\":"<<stats.runTime<<",\"shots\":"<<stats.shotsFired<<",\"living\":"<<enemyManager->getLiveCount()<<",\"damage\":"<<stats.damageTaken<<"}\n";}
 }
 void App::framebufferSizeCallback(GLFWwindow*,int w,int h){glViewport(0,0,w,h);}
-void App::mouseCallback(GLFWwindow* window,double x,double y){
-    auto* app=static_cast<App*>(glfwGetWindowUserPointer(window));if(!app||app->gameState!=GameState::PLAYING||!app->options.acceptance.empty())return;
-    app->processMousePosition(x,y);
-}
-void App::keyCallback(GLFWwindow* window, int key, int, int action, int) {
-    if (action != GLFW_PRESS) return;
-    auto* app = static_cast<App*>(glfwGetWindowUserPointer(window));
-    if (!app || (app->gameState != GameState::PLAYING && app->gameState != GameState::PAUSED &&
-                 app->gameState != GameState::READY)) return;
-
-    bool changed = true;
-    switch (key) {
-        case GLFW_KEY_V: app->fisheye.enabled = !app->fisheye.enabled; break;
-        case GLFW_KEY_LEFT_BRACKET: changed = app->fisheye.adjustHip(false); break;
-        case GLFW_KEY_RIGHT_BRACKET: changed = app->fisheye.adjustHip(true); break;
-        default: return;
-    }
-    app->fisheyeFeedbackSeconds = 2.f;
-    if (changed) {
-        try {
-            app->fisheye.save(app->generalConfigFile);
-        } catch (const std::exception& e) {
-            std::cerr << "Could not save " << app->generalConfigFile << ": " << e.what() << '\n';
-        }
-    }
-}
-void App::processMousePosition(double x,double y){
-    if(camera->isFirstMouse()){camera->setLastMousePos(x,y);camera->setFirstMouse(false);return;}
-    const float dx=static_cast<float>(x)-camera->getLastX(),dy=camera->getLastY()-static_cast<float>(y);
-    camera->setLastMousePos(x,y);
-    const float scale=aim.mouseScale(player->getCurrentFov());
-    player->processMouseMovement(camera.get(),dx*scale,dy*scale);
-}
-void App::scrollCallback(GLFWwindow* window,double,double y){auto* app=static_cast<App*>(glfwGetWindowUserPointer(window));if(app&&app->gameState==GameState::PLAYING)app->camera->processMouseScroll(y);}
-void App::focusCallback(GLFWwindow* window,int focused){auto* app=static_cast<App*>(glfwGetWindowUserPointer(window));if(!app)return;if(app->options.acceptance=="rifle-ads")app->acceptanceLog<<"{\"event\":\"focus_callback\",\"focused\":"<<focused<<",\"seconds\":"<<app->flowPlaybackSeconds<<"}\n";if(!focused&&app->gameState==GameState::PLAYING)app->setState(GameState::PAUSED);app->camera->setFirstMouse(true);app->refocused=true;}
-}
+} // namespace silic2

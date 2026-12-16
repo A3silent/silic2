@@ -18,7 +18,7 @@ Enemy::Enemy(const glm::vec3& spawnPosition, int hp, EnemyType enemyType)
 AABB Enemy::getAABB() const {
     auto size=getDimensions();
     glm::vec3 half(size.x*.5f,0,size.z*.5f);
-    if(crystalCombat::isCrystalEnemy(type)) {
+    if(crystalCombat::isCrystalEnemy(type) || isAscensionEnemy(type)) {
         const float hx=half.x, hz=half.z;
         half.x=hx*std::abs(heading.z)+hz*std::abs(heading.x);
         half.z=hx*std::abs(heading.x)+hz*std::abs(heading.z);
@@ -45,6 +45,11 @@ void Enemy::update(float deltaTime, const glm::vec3& playerPos, const Map* map) 
     movementSpeed=0;
     const auto previousPosition=position;
     secondsSinceDamage+=deltaTime;
+    if(isAscensionEnemy(type)) {
+        updateAscension(deltaTime,playerPos,map);
+        movementSpeed=glm::length(position-previousPosition)/deltaTime;
+        return;
+    }
     if(crystalCombat::isCrystalEnemy(type)) {
         updateCrystal(deltaTime,playerPos,map);
         movementSpeed=glm::length(position-previousPosition)/deltaTime;
@@ -208,11 +213,59 @@ bool Enemy::checkGroundBelow(const Map* map) const {
     return false;
 }
 
+void Enemy::holdCrystalContact(float deltaTime, const glm::vec3& playerPos, float speed) {
+    // Keep facing the actual player even when backing out after a crossing.
+    // Discard the old waypoint so pursuit resumes toward the new position.
+    constexpr float spacing=.79f;
+    navigationRefresh=0;
+    auto toward=playerPos-position;
+    toward.y=0;
+    const float distance=glm::length(toward);
+    if(distance>.0001f) heading=toward/distance;
+    const glm::vec3 side(-heading.z,0,heading.x);
+    const float step=speed*deltaTime;
+    // Pack separation can spread attackers around the player but must not
+    // push the front rank into the camera.
+    auto desired=heading*(distance-spacing)+side*(glm::dot(side,separation)*deltaTime);
+    const float length=glm::length(desired);
+    if(length<.0001f) return;
+    if(length>step) desired*=step/length;
+    const auto sweep=[&](glm::vec3 motion) {
+        return arenaDefinition->spatialWorld->moveActor(position,motion,HALF_W,BOX_HEIGHT,
+                                                       onGround,.3f,arenaDefinition->floorY);
+    };
+    auto move=sweep(desired);
+    // Against the rim a straight backstep can be blocked. Try a lateral
+    // step from the same origin, never a second displacement in one frame.
+    if(distance<spacing-.01f && glm::dot(position-move.position,heading)<.25f*std::min(step,spacing-distance)) {
+        const float lateral=std::min(step,std::sqrt(spacing*spacing-distance*distance));
+        for(float sign:{1.f,-1.f}) {
+            const auto alternate=sweep(side*(sign*lateral));
+            if(glm::distance(alternate.position,playerPos)>glm::distance(move.position,playerPos))
+                move=alternate;
+        }
+    }
+    position=move.position;
+    onGround=move.grounded;
+    toward=playerPos-position;
+    toward.y=0;
+    if(glm::length(toward)>.0001f) heading=glm::normalize(toward);
+}
+
 void Enemy::moveTowardPlayer(float deltaTime, const glm::vec3& playerPos, const Map* map) {
     constexpr float pursuitSpeed[]={MOVE_SPEED,MOVE_SPEED,4.4f,6.3f,9.3f};
     const float speed=pursuitSpeed[pressureStage];
+    if(type==EnemyType::Chaser && arenaEnabled && arenaDefinition && arenaDefinition->spatialWorld &&
+       arenaDefinition->encounterProfile==EncounterProfile::CrystalSurvival && map &&
+       map->getEnvironmentPreset()==EnvironmentPreset::ForestCrystal &&
+       glm::dot(playerVelocity,playerVelocity)<=MOVE_SPEED*MOVE_SPEED && isTouchingPlayer(playerPos)) {
+        lane={};
+        holdCrystalContact(deltaTime,playerPos,speed);
+        return;
+    }
+    if(role!=PackRole::None && cutAcross(deltaTime,playerPos,speed,map)) return;
     glm::vec3 target=playerPos;
-    if(pressureStage>=2) {
+    if(pressureStage>=2 && role==PackRole::None) {
         auto offset=playerPos-position;offset.y=0;
         // A third of the pack follows directly. Flanking packs aim ahead,
         // converging on the real player at close range so a reversal beats the lead.
@@ -247,7 +300,8 @@ void Enemy::moveTowardPlayer(float deltaTime, const glm::vec3& playerPos, const 
     glm::vec3 desired=velocity*std::min(deltaTime,dist/speed);
 
     if(map && map->getSpatialWorld()) {
-        auto move=map->getSpatialWorld()->moveActor(position,desired,HALF_W,BOX_HEIGHT,onGround);
+        auto move=map->getSpatialWorld()->moveActor(position,desired,HALF_W,BOX_HEIGHT,onGround,
+                                                    .3f,enemyGeometry::crystalFloor(*map));
         position=move.position;onGround=move.grounded;return;
     }
     glm::vec3 actual = resolveHorizontalCollision(desired, map);

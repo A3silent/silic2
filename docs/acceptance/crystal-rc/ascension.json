@@ -1,0 +1,2061 @@
+{
+  "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "fixed_step_hz": 30,
+  "scope": "Synthetic input on the bundled application, with ordinary damage except horde. 210s is a sample window. Each witness is one observed triggering example, not a probability.",
+  "non_observer_trigger_examples": {
+    "aftershock": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 351
+    },
+    "airborne_circuit": {
+      "case": "alternate-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 43
+    },
+    "blood_pickup": {
+      "case": "alternate-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 14
+    },
+    "cold_start": {
+      "case": "alternate-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 13
+    },
+    "eclipse": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 439
+    },
+    "heavy_chamber": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 1346
+    },
+    "last_chamber": {
+      "case": "mix-alternate-scatter",
+      "seed": "80",
+      "run_index": 1,
+      "loadout": "scatter_cannon",
+      "triggers": 2
+    },
+    "redline": {
+      "case": "ascension-flow",
+      "seed": "42",
+      "run_index": 2,
+      "loadout": "needler",
+      "triggers": 156
+    },
+    "ricochet": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 1570
+    },
+    "slide_loader": {
+      "case": "alternate-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 4
+    },
+    "split_core": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 2245
+    },
+    "void_mark": {
+      "case": "ascension-needler",
+      "seed": "42",
+      "run_index": 1,
+      "loadout": "needler",
+      "triggers": 154
+    }
+  },
+  "seed_42": {
+    "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+    "synthetic_input": true,
+    "seed": 42,
+    "repeat_identical": true,
+    "flow": {
+      "checks": [
+        "default_ascension",
+        "loadout_scatter",
+        "loadout_rail",
+        "loadout_needler",
+        "tab_endless",
+        "tab_ascension",
+        "enter_without_unearned_draft",
+        "earned_by_play",
+        "e_pauses_with_three_offers",
+        "draft_freezes_combat",
+        "reroll_replaces_three",
+        "second_reroll_blocked",
+        "unfocused_draft_frozen",
+        "refocus_click_ignored",
+        "escape_banks",
+        "reopen_same_offers",
+        "mouse_picks_once",
+        "selection_does_not_fire",
+        "pause_outside_draft",
+        "pause_after_pick_frozen",
+        "resume_keeps_pick",
+        "natural_death",
+        "held_retry_blocked",
+        "retry_clean_same_seed",
+        "earned_by_play",
+        "retry_repeats_offers",
+        "retry_repeats_reroll",
+        "keyboard_picks_once",
+        "focus_loss_in_combat_pauses",
+        "redline_warning",
+        "redline_burn",
+        "redline_release",
+        "result_new_seed",
+        "fresh_click_retry",
+        "pause_before_menu",
+        "m_resets_to_title",
+        "ready_new_seed_without_run",
+        "mouse_loadout"
+      ],
+      "seeds": [
+        "42",
+        "42",
+        "4447083483334226383",
+        "4447083483334226383"
+      ],
+      "endings": [
+        "player_died",
+        "player_died",
+        "player_died",
+        "quit"
+      ],
+      "drafts": {
+        "open": 3,
+        "bank": 1,
+        "reroll": 2,
+        "pick": 2
+      },
+      "redline": {
+        "event": "ascension_redline",
+        "run": 2,
+        "seed": 42,
+        "seconds": 14.9833,
+        "started": 10,
+        "warning_after": 2.81667,
+        "burn_after": 3.51667,
+        "released_for": 1.46667,
+        "self_damage": 4,
+        "heat": 0,
+        "passed": true
+      }
+    },
+    "needler": {
+      "loadout": "needler",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 251,
+      "accuracy": 0.619,
+      "fatal_source": "unknown",
+      "distance": 1164.755,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 35.0,
+        "anchor_pulse": 42.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 34,
+      "build": {
+        "earned_at_s": [
+          4.83333,
+          46.7,
+          69.7667,
+          101.467,
+          136.133,
+          159
+        ],
+        "choices": [
+          "ricochet",
+          "split_core",
+          "eclipse",
+          "aftershock",
+          "void_mark",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 600,
+          "collected": 155,
+          "expired": 388,
+          "live": 57,
+          "slide_collected": 16
+        },
+        "specials": 25,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 1570,
+            "damage": 126,
+            "kills": 10
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 2245,
+            "damage": 152,
+            "kills": 5
+          },
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 1346,
+            "damage": 528,
+            "kills": 26
+          },
+          "aftershock": {
+            "level": 1,
+            "triggers": 351,
+            "damage": 33,
+            "kills": 1
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 154,
+            "damage": 0,
+            "kills": 0
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 439,
+            "damage": 103,
+            "kills": 7
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 7,
+          "fork_hound": 44,
+          "sentry": 12,
+          "anchor": 9,
+          "veil_ray": 92,
+          "hatchling": 22,
+          "hanging_censer": 39,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "hanging_censer": 5
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "anchor": [
+            40,
+            40
+          ],
+          "veil_ray": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "alternate-needler": {
+      "loadout": "needler",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 246,
+      "accuracy": 0.621,
+      "fatal_source": "unknown",
+      "distance": 1263.022,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 15.0,
+        "anchor_pulse": 28.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 42.0,
+      "observer": false,
+      "peak_living": 31,
+      "build": {
+        "earned_at_s": [
+          4.83333,
+          46.8,
+          70.3667,
+          102.567,
+          136.767,
+          159
+        ],
+        "choices": [
+          "airborne_circuit",
+          "cold_start",
+          "void_mark",
+          "slide_loader",
+          "heavy_chamber",
+          "blood_pickup"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 579,
+          "collected": 172,
+          "expired": 346,
+          "live": 61,
+          "slide_collected": 23
+        },
+        "specials": 29,
+        "effects": {
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 1946,
+            "damage": 747,
+            "kills": 47
+          },
+          "slide_loader": {
+            "level": 1,
+            "triggers": 4,
+            "damage": 0,
+            "kills": 0
+          },
+          "airborne_circuit": {
+            "level": 1,
+            "triggers": 43,
+            "damage": 0,
+            "kills": 0
+          },
+          "cold_start": {
+            "level": 1,
+            "triggers": 13,
+            "damage": 0,
+            "kills": 0
+          },
+          "blood_pickup": {
+            "level": 1,
+            "triggers": 14,
+            "damage": 0,
+            "kills": 0
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 213,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 7,
+          "fork_hound": 44,
+          "sentry": 12,
+          "anchor": 9,
+          "veil_ray": 92,
+          "hanging_censer": 33,
+          "harrier": 12,
+          "hatchling": 20
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hanging_censer": 63.2,
+          "harrier": 76,
+          "hatchling": 103.067
+        },
+        "interrupts": {
+          "hanging_censer": 12
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            40
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            25
+          ],
+          "fork_hound": [
+            21,
+            21
+          ]
+        }
+      }
+    },
+    "scatter": {
+      "loadout": "scatter_cannon",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 259,
+      "accuracy": 0.97,
+      "fatal_source": "unknown",
+      "distance": 1123.729,
+      "damage_by_source": {
+        "enemy_contact": 1.333,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 18.0,
+        "ray_sweep": 12.0,
+        "censer_burst": 50.0,
+        "anchor_pulse": 14.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 36,
+      "build": {
+        "earned_at_s": [
+          5.63333,
+          42.8667,
+          67.1667,
+          93.7,
+          129.433,
+          155.167
+        ],
+        "choices": [
+          "heavy_chamber",
+          "split_core",
+          "ricochet",
+          "aftershock",
+          "heavy_chamber",
+          "aftershock"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 599,
+          "collected": 190,
+          "expired": 367,
+          "live": 42,
+          "slide_collected": 26
+        },
+        "specials": 34,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 836,
+            "damage": 570,
+            "kills": 67
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 264,
+            "damage": 128,
+            "kills": 4
+          },
+          "heavy_chamber": {
+            "level": 2,
+            "triggers": 294,
+            "damage": 1162,
+            "kills": 96
+          },
+          "aftershock": {
+            "level": 2,
+            "triggers": 269,
+            "damage": 97,
+            "kills": 3
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 8,
+          "hatchling": 32,
+          "fork_hound": 44,
+          "sentry": 11,
+          "anchor": 9,
+          "veil_ray": 92,
+          "hanging_censer": 37,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 13.4667,
+          "hatchling": 15.3333,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 41.6667,
+          "hanging_censer": 64.6667,
+          "harrier": 76
+        },
+        "interrupts": {},
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "harrier": [
+            25,
+            25
+          ],
+          "veil_ray": [
+            25,
+            25
+          ],
+          "fork_hound": [
+            21,
+            21
+          ]
+        }
+      }
+    },
+    "alternate-scatter": {
+      "loadout": "scatter_cannon",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 247,
+      "accuracy": 0.989,
+      "fatal_source": "unknown",
+      "distance": 1134.967,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 36.0,
+        "ray_sweep": 12.0,
+        "censer_burst": 50.0,
+        "anchor_pulse": 98.0,
+        "harrier_dive": 13.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 174.0,
+      "observer": false,
+      "peak_living": 37,
+      "build": {
+        "earned_at_s": [
+          5.63333,
+          40.7,
+          67.6,
+          101.4,
+          127.067,
+          154.233
+        ],
+        "choices": [
+          "slide_loader",
+          "cold_start",
+          "blood_pickup",
+          "blood_pickup",
+          "airborne_circuit",
+          "void_mark"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 543,
+          "collected": 251,
+          "expired": 263,
+          "live": 29,
+          "slide_collected": 41
+        },
+        "specials": 43,
+        "effects": {
+          "slide_loader": {
+            "level": 1,
+            "triggers": 8,
+            "damage": 0,
+            "kills": 0
+          },
+          "airborne_circuit": {
+            "level": 1,
+            "triggers": 23,
+            "damage": 0,
+            "kills": 0
+          },
+          "cold_start": {
+            "level": 1,
+            "triggers": 1,
+            "damage": 0,
+            "kills": 0
+          },
+          "blood_pickup": {
+            "level": 2,
+            "triggers": 33,
+            "damage": 0,
+            "kills": 0
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 115,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 6,
+          "hatchling": 40,
+          "fork_hound": 44,
+          "sentry": 8,
+          "anchor": 7,
+          "veil_ray": 92,
+          "hanging_censer": 27,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 13.4667,
+          "hatchling": 15.3333,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "hanging_censer": 2
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            40
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            26
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "harrier": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "rail": {
+      "loadout": "rail_lance",
+      "run_time": 204.033,
+      "reason": "player_died",
+      "kills": 223,
+      "accuracy": 0.995,
+      "fatal_source": "ray_sweep",
+      "distance": 1185.46,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 15.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 18.0,
+        "ray_sweep": 43.0,
+        "censer_burst": 10.0,
+        "anchor_pulse": 14.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 39,
+      "build": {
+        "earned_at_s": [
+          3.33333,
+          47.1333,
+          70.1667,
+          101.7,
+          134.233,
+          160.5
+        ],
+        "choices": [
+          "void_mark",
+          "aftershock",
+          "heavy_chamber",
+          "aftershock",
+          "ricochet",
+          "eclipse"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 511,
+          "collected": 153,
+          "expired": 336,
+          "live": 22,
+          "slide_collected": 20
+        },
+        "specials": 35,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 38,
+            "damage": 92,
+            "kills": 7
+          },
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 172,
+            "damage": 161,
+            "kills": 47
+          },
+          "aftershock": {
+            "level": 2,
+            "triggers": 191,
+            "damage": 28,
+            "kills": 5
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 216,
+            "damage": 0,
+            "kills": 0
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 0,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 6,
+          "fork_hound": 40,
+          "sentry": 12,
+          "anchor": 9,
+          "veil_ray": 80,
+          "hatchling": 22,
+          "hanging_censer": 31,
+          "harrier": 11
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {},
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            25
+          ],
+          "fork_hound": [
+            21,
+            21
+          ]
+        }
+      }
+    },
+    "alternate-rail": {
+      "loadout": "rail_lance",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 230,
+      "accuracy": 1.0,
+      "fatal_source": "unknown",
+      "distance": 1247.812,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 36.0,
+        "ray_sweep": 24.0,
+        "censer_burst": 0.0,
+        "anchor_pulse": 28.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 48.0,
+      "observer": false,
+      "peak_living": 42,
+      "build": {
+        "earned_at_s": [
+          3.33333,
+          47.1333,
+          70.6667,
+          102.2,
+          136.667,
+          163.167
+        ],
+        "choices": [
+          "slide_loader",
+          "blood_pickup",
+          "void_mark",
+          "airborne_circuit",
+          "last_chamber",
+          "aftershock"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 521,
+          "collected": 157,
+          "expired": 339,
+          "live": 25,
+          "slide_collected": 39
+        },
+        "specials": 35,
+        "effects": {
+          "aftershock": {
+            "level": 1,
+            "triggers": 77,
+            "damage": 46,
+            "kills": 15
+          },
+          "slide_loader": {
+            "level": 1,
+            "triggers": 7,
+            "damage": 0,
+            "kills": 0
+          },
+          "airborne_circuit": {
+            "level": 1,
+            "triggers": 26,
+            "damage": 0,
+            "kills": 0
+          },
+          "blood_pickup": {
+            "level": 1,
+            "triggers": 16,
+            "damage": 0,
+            "kills": 0
+          },
+          "last_chamber": {
+            "level": 1,
+            "triggers": 0,
+            "damage": 0,
+            "kills": 0
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 194,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 6,
+          "fork_hound": 44,
+          "sentry": 12,
+          "anchor": 8,
+          "veil_ray": 88,
+          "hatchling": 24,
+          "hanging_censer": 30,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 64.6667,
+          "harrier": 76
+        },
+        "interrupts": {},
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            26
+          ],
+          "fork_hound": [
+            21,
+            21
+          ]
+        }
+      }
+    },
+    "horde": {
+      "loadout": "needler",
+      "run_time": 240.0,
+      "reason": "quit",
+      "kills": 210,
+      "accuracy": 0.779,
+      "fatal_source": "unknown",
+      "distance": 1284.654,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 0.0,
+        "anchor_pulse": 0.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": true,
+      "peak_living": 51,
+      "build": {
+        "earned_at_s": [
+          4.83333,
+          46.7,
+          73.2333,
+          105.2,
+          136.867,
+          168.233
+        ],
+        "choices": [
+          "ricochet",
+          "split_core",
+          "eclipse",
+          "aftershock",
+          "void_mark",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 415,
+          "collected": 343,
+          "expired": 68,
+          "live": 4,
+          "slide_collected": 1
+        },
+        "specials": 23,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 824,
+            "damage": 415,
+            "kills": 35
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 805,
+            "damage": 373,
+            "kills": 31
+          },
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 281,
+            "damage": 148,
+            "kills": 16
+          },
+          "aftershock": {
+            "level": 1,
+            "triggers": 143,
+            "damage": 301,
+            "kills": 18
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 111,
+            "damage": 0,
+            "kills": 0
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 0,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 46,
+          "spawner": 5,
+          "fork_hound": 55,
+          "sentry": 8,
+          "anchor": 6,
+          "veil_ray": 74,
+          "hatchling": 40,
+          "hanging_censer": 13,
+          "harrier": 14
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "spawner": 1
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "harrier": [
+            25,
+            26
+          ],
+          "veil_ray": [
+            25,
+            26
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "hatchling": [
+            12,
+            12
+          ]
+        }
+      }
+    },
+    "windows": {
+      "ascension-small": {
+        "event": "configuration",
+        "logical_width": 800,
+        "logical_height": 600,
+        "framebuffer_width": 1600,
+        "framebuffer_height": 1200,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      },
+      "ascension-wide": {
+        "event": "configuration",
+        "logical_width": 1260,
+        "logical_height": 540,
+        "framebuffer_width": 2520,
+        "framebuffer_height": 1080,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      },
+      "ascension-compact": {
+        "event": "configuration",
+        "logical_width": 640,
+        "logical_height": 480,
+        "framebuffer_width": 1280,
+        "framebuffer_height": 960,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      },
+      "ascension-portrait": {
+        "event": "configuration",
+        "logical_width": 540,
+        "logical_height": 720,
+        "framebuffer_width": 1080,
+        "framebuffer_height": 1440,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      },
+      "ascension-minimum": {
+        "event": "configuration",
+        "logical_width": 320,
+        "logical_height": 320,
+        "framebuffer_width": 640,
+        "framebuffer_height": 640,
+        "internal_width": 640,
+        "internal_height": 400,
+        "vsync": false,
+        "audio_available": true,
+        "synthetic_input": true,
+        "ascension": true
+      }
+    }
+  },
+  "seed_867": {
+    "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+    "synthetic_input": true,
+    "seed": 867,
+    "repeat_identical": null,
+    "flow": {
+      "checks": [
+        "default_ascension",
+        "loadout_scatter",
+        "loadout_rail",
+        "loadout_needler",
+        "tab_endless",
+        "tab_ascension",
+        "enter_without_unearned_draft",
+        "earned_by_play",
+        "e_pauses_with_three_offers",
+        "draft_freezes_combat",
+        "reroll_replaces_three",
+        "second_reroll_blocked",
+        "unfocused_draft_frozen",
+        "refocus_click_ignored",
+        "escape_banks",
+        "reopen_same_offers",
+        "mouse_picks_once",
+        "selection_does_not_fire",
+        "pause_outside_draft",
+        "pause_after_pick_frozen",
+        "resume_keeps_pick",
+        "natural_death",
+        "held_retry_blocked",
+        "retry_clean_same_seed",
+        "earned_by_play",
+        "retry_repeats_offers",
+        "keyboard_picks_once",
+        "focus_loss_in_combat_pauses",
+        "result_new_seed",
+        "fresh_click_retry",
+        "pause_before_menu",
+        "m_resets_to_title",
+        "ready_new_seed_without_run",
+        "mouse_loadout"
+      ],
+      "seeds": [
+        "867",
+        "867",
+        "16160987937593423981",
+        "16160987937593423981"
+      ],
+      "endings": [
+        "player_died",
+        "player_died",
+        "player_died",
+        "quit"
+      ],
+      "drafts": {
+        "open": 3,
+        "bank": 1,
+        "reroll": 1,
+        "pick": 2
+      }
+    },
+    "needler": {
+      "loadout": "needler",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 264,
+      "accuracy": 0.576,
+      "fatal_source": "unknown",
+      "distance": 1152.77,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 35.0,
+        "anchor_pulse": 28.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 31,
+      "build": {
+        "earned_at_s": [
+          1.9,
+          46.8,
+          69.3,
+          101.5,
+          133.933,
+          160.067
+        ],
+        "choices": [
+          "split_core",
+          "aftershock",
+          "ricochet",
+          "heavy_chamber",
+          "eclipse",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 645,
+          "collected": 154,
+          "expired": 400,
+          "live": 91,
+          "slide_collected": 10
+        },
+        "specials": 25,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 1079,
+            "damage": 146,
+            "kills": 8
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 1822,
+            "damage": 176,
+            "kills": 6
+          },
+          "heavy_chamber": {
+            "level": 2,
+            "triggers": 2122,
+            "damage": 1253,
+            "kills": 82
+          },
+          "aftershock": {
+            "level": 1,
+            "triggers": 403,
+            "damage": 17,
+            "kills": 3
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 19,
+            "damage": 15,
+            "kills": 3
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 7,
+          "fork_hound": 44,
+          "sentry": 12,
+          "anchor": 9,
+          "veil_ray": 92,
+          "hatchling": 18,
+          "hanging_censer": 46,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "hanging_censer": 5
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            40
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ]
+        }
+      }
+    },
+    "scatter": {
+      "loadout": "scatter_cannon",
+      "run_time": 188.067,
+      "reason": "player_died",
+      "kills": 208,
+      "accuracy": 0.981,
+      "fatal_source": "censer_burst",
+      "distance": 977.432,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 30.0,
+        "anchor_pulse": 70.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 30,
+      "build": {
+        "earned_at_s": [
+          2.86667,
+          48,
+          70.1667,
+          93.9667,
+          117.2,
+          148
+        ],
+        "choices": [
+          "void_mark",
+          "aftershock",
+          "split_core",
+          "aftershock",
+          "eclipse",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 416,
+          "collected": 162,
+          "expired": 223,
+          "live": 31,
+          "slide_collected": 26
+        },
+        "specials": 34,
+        "effects": {
+          "split_core": {
+            "level": 1,
+            "triggers": 278,
+            "damage": 101,
+            "kills": 11
+          },
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 81,
+            "damage": 255,
+            "kills": 20
+          },
+          "aftershock": {
+            "level": 2,
+            "triggers": 197,
+            "damage": 40,
+            "kills": 1
+          },
+          "void_mark": {
+            "level": 1,
+            "triggers": 206,
+            "damage": 0,
+            "kills": 0
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 0,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 5,
+          "fork_hound": 31,
+          "sentry": 9,
+          "anchor": 8,
+          "veil_ray": 53,
+          "hatchling": 46,
+          "hanging_censer": 26,
+          "harrier": 9
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {},
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "veil_ray": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "rail": {
+      "loadout": "rail_lance",
+      "run_time": 195.4,
+      "reason": "player_died",
+      "kills": 201,
+      "accuracy": 0.994,
+      "fatal_source": "ray_sweep",
+      "distance": 1192.066,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 31.0,
+        "censer_burst": 55.0,
+        "anchor_pulse": 14.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": false,
+      "peak_living": 38,
+      "build": {
+        "earned_at_s": [
+          2.2,
+          47.6667,
+          70.5,
+          102.367,
+          130.667,
+          159.467
+        ],
+        "choices": [
+          "ricochet",
+          "heavy_chamber",
+          "aftershock",
+          "heavy_chamber",
+          "split_core",
+          "aftershock"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 438,
+          "collected": 144,
+          "expired": 255,
+          "live": 39,
+          "slide_collected": 41
+        },
+        "specials": 38,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 110,
+            "damage": 191,
+            "kills": 14
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 82,
+            "damage": 18,
+            "kills": 0
+          },
+          "heavy_chamber": {
+            "level": 2,
+            "triggers": 163,
+            "damage": 93,
+            "kills": 21
+          },
+          "aftershock": {
+            "level": 2,
+            "triggers": 146,
+            "damage": 72,
+            "kills": 5
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 7,
+          "fork_hound": 35,
+          "sentry": 11,
+          "anchor": 7,
+          "veil_ray": 63,
+          "hatchling": 24,
+          "hanging_censer": 26,
+          "harrier": 10
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {},
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            26
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "harrier": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "horde": {
+      "loadout": "needler",
+      "run_time": 240.0,
+      "reason": "quit",
+      "kills": 242,
+      "accuracy": 0.764,
+      "fatal_source": "unknown",
+      "distance": 1277.821,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 0.0,
+        "anchor_pulse": 0.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 0.0,
+      "observer": true,
+      "peak_living": 54,
+      "build": {
+        "earned_at_s": [
+          1.9,
+          46.8,
+          80.0333,
+          100.733,
+          128.733,
+          160.633
+        ],
+        "choices": [
+          "split_core",
+          "aftershock",
+          "ricochet",
+          "heavy_chamber",
+          "eclipse",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 489,
+          "collected": 402,
+          "expired": 76,
+          "live": 11,
+          "slide_collected": 1
+        },
+        "specials": 24,
+        "effects": {
+          "ricochet": {
+            "level": 1,
+            "triggers": 433,
+            "damage": 499,
+            "kills": 40
+          },
+          "split_core": {
+            "level": 1,
+            "triggers": 773,
+            "damage": 353,
+            "kills": 26
+          },
+          "heavy_chamber": {
+            "level": 2,
+            "triggers": 476,
+            "damage": 428,
+            "kills": 48
+          },
+          "aftershock": {
+            "level": 1,
+            "triggers": 212,
+            "damage": 439,
+            "kills": 20
+          },
+          "eclipse": {
+            "level": 1,
+            "triggers": 0,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 45,
+          "spawner": 4,
+          "fork_hound": 56,
+          "sentry": 8,
+          "anchor": 5,
+          "veil_ray": 92,
+          "hatchling": 52,
+          "hanging_censer": 15,
+          "harrier": 15
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "harrier": 2,
+          "hanging_censer": 1
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "hatchling": [
+            12,
+            12
+          ],
+          "harrier": [
+            25,
+            26
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "veil_ray": [
+            25,
+            25
+          ]
+        }
+      }
+    }
+  },
+  "additional_real_time_routes": {
+    "4": {
+      "loadout": "needler",
+      "run_time": 210.0,
+      "reason": "quit",
+      "kills": 241,
+      "accuracy": 0.656,
+      "fatal_source": "unknown",
+      "distance": 1353.056,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 10.0,
+        "anchor_pulse": 28.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 38.0,
+      "observer": false,
+      "peak_living": 35,
+      "build": {
+        "earned_at_s": [
+          5.03333,
+          46.6,
+          69.3,
+          98.3333,
+          135.033,
+          162.2
+        ],
+        "choices": [
+          "airborne_circuit",
+          "blood_pickup",
+          "cold_start",
+          "slide_loader",
+          "blood_pickup",
+          "heavy_chamber"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 575,
+          "collected": 174,
+          "expired": 352,
+          "live": 49,
+          "slide_collected": 27
+        },
+        "specials": 28,
+        "effects": {
+          "heavy_chamber": {
+            "level": 1,
+            "triggers": 1270,
+            "damage": 556,
+            "kills": 31
+          },
+          "slide_loader": {
+            "level": 1,
+            "triggers": 4,
+            "damage": 0,
+            "kills": 0
+          },
+          "airborne_circuit": {
+            "level": 1,
+            "triggers": 41,
+            "damage": 0,
+            "kills": 0
+          },
+          "cold_start": {
+            "level": 1,
+            "triggers": 11,
+            "damage": 0,
+            "kills": 0
+          },
+          "blood_pickup": {
+            "level": 2,
+            "triggers": 8,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 8,
+          "fork_hound": 44,
+          "sentry": 11,
+          "anchor": 9,
+          "veil_ray": 92,
+          "hatchling": 16,
+          "hanging_censer": 33,
+          "harrier": 12
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 12,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hatchling": 55.5667,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "spawner": 3,
+          "hanging_censer": 12,
+          "harrier": 1
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            40
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "veil_ray": [
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "80": {
+      "loadout": "scatter_cannon",
+      "run_time": 201.6,
+      "reason": "player_died",
+      "kills": 235,
+      "accuracy": 0.968,
+      "fatal_source": "censer_burst",
+      "distance": 1125.501,
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 30.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 54.0,
+        "ray_sweep": 12.0,
+        "censer_burst": 99.0,
+        "anchor_pulse": 42.0,
+        "harrier_dive": 0.0,
+        "hatchling_bite": 0.0
+      },
+      "healing_received": 137.0,
+      "observer": false,
+      "peak_living": 37,
+      "build": {
+        "earned_at_s": [
+          5.63333,
+          41.9,
+          67.8333,
+          94.1667,
+          123.267,
+          149.9
+        ],
+        "choices": [
+          "cold_start",
+          "airborne_circuit",
+          "slide_loader",
+          "blood_pickup",
+          "last_chamber",
+          "blood_pickup"
+        ],
+        "redraws": 0,
+        "banked": 0,
+        "shards": {
+          "dropped": 493,
+          "collected": 214,
+          "expired": 263,
+          "live": 16,
+          "slide_collected": 30
+        },
+        "specials": 39,
+        "effects": {
+          "slide_loader": {
+            "level": 1,
+            "triggers": 5,
+            "damage": 0,
+            "kills": 0
+          },
+          "airborne_circuit": {
+            "level": 1,
+            "triggers": 40,
+            "damage": 0,
+            "kills": 0
+          },
+          "cold_start": {
+            "level": 1,
+            "triggers": 6,
+            "damage": 0,
+            "kills": 0
+          },
+          "blood_pickup": {
+            "level": 2,
+            "triggers": 27,
+            "damage": 0,
+            "kills": 0
+          },
+          "last_chamber": {
+            "level": 1,
+            "triggers": 2,
+            "damage": 0,
+            "kills": 0
+          }
+        }
+      },
+      "combat": {
+        "spawned": {
+          "chaser": 48,
+          "spawner": 4,
+          "hatchling": 46,
+          "fork_hound": 39,
+          "sentry": 11,
+          "anchor": 8,
+          "veil_ray": 77,
+          "hanging_censer": 28,
+          "harrier": 11
+        },
+        "first_at_s": {
+          "chaser": 1.2,
+          "spawner": 13.4667,
+          "hatchling": 15.3333,
+          "fork_hound": 18.2,
+          "sentry": 25,
+          "anchor": 34,
+          "veil_ray": 40.2,
+          "hanging_censer": 63.2,
+          "harrier": 76
+        },
+        "interrupts": {
+          "harrier": 1,
+          "hanging_censer": 2
+        },
+        "warning_steps_30hz": {
+          "spawner": [
+            45,
+            45
+          ],
+          "anchor": [
+            40,
+            41
+          ],
+          "hanging_censer": [
+            36,
+            36
+          ],
+          "fork_hound": [
+            21,
+            21
+          ],
+          "veil_ray": [
+            25,
+            26
+          ]
+        }
+      }
+    }
+  }
+}

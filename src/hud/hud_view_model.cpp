@@ -9,6 +9,8 @@ namespace silic2 {
 std::string hudPhaseLabel(const HudViewModel& m) {
     if (m.exploration) return m.zoneName;
     if (m.endlessSurvival) {
+        if (m.ascensionMode && m.hasTransformation && m.combatSeconds>=m.transformationStart &&
+            m.combatSeconds<m.transformationStart+m.transformationDuration) return "SHIFTING";
         constexpr const char* phases[] = {"FIRST CONTACT", "SWARM", "HOUND PACK", "CROSSFIRE", "OVERRUN"};
         return phases[std::min(m.pressureStage,4u)];
     }
@@ -32,7 +34,12 @@ std::string hudObjectiveLabel(const HudViewModel& m) {
 }
 std::string hudReadyObjective(const HudViewModel& m) {
     if(m.exploration) return "EXPLORE. CLEAR THE COURT. ALIGN THE STAR.";
-    if(m.endlessSurvival) return "SURVIVE. THE HORDE GROWS EVERY 45 SECONDS.";
+    if(m.endlessSurvival) {
+        std::string objective="SURVIVE AS LONG AS YOU CAN.";
+        if(m.nextSurgeSeconds>0)
+            objective+="\nFIRST SURGE IN "+std::to_string(m.nextSurgeSeconds)+" SECONDS.";
+        return objective;
+    }
     return m.arenaSurvival ? "SURVIVE "+std::to_string(m.generationSeconds)+" SECONDS. CLEAR THE ARENA." : "CLEAR EXISTING HOSTILES. EXPLORE.";
 }
 

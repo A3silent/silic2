@@ -6,6 +6,8 @@ out vec4 FragColor;
 uniform vec3 objectColor;
 uniform vec3 ambientLight;
 uniform vec3 cameraPosition;
+uniform vec3 brushMinimum;
+uniform vec3 brushSize;
 uniform bool lightingEnabled;
 uniform bool useTexture;
 uniform sampler2D texture1;
@@ -13,6 +15,7 @@ uniform bool useForestGroundTexture;
 uniform int materialKind;
 uniform float phase;
 uniform float time;
+uniform vec2 outerShell; // Eclipse's authored radius or zero, presentation blend
 uniform int riftCount;
 uniform float forestWarnings[12];
 uniform bool riftActive[12];
@@ -47,6 +50,21 @@ vec3 illumination(vec3 n){
  }
  return light;
 }
+// Broken planes of sky reflection on the solid mineral lip. Use the existing
+// brush bounds for the crest, and world-space grain across segment joins.
+vec3 mineralRim(vec3 n){
+ float height=(FragPos.y-brushMinimum.y)/max(brushSize.y,.01);
+ vec2 p=FragPos.xz*.28+vec2(.14,-.18)*FragPos.y;
+ float slab=noise(p);
+ float flake=noise(p*3.67+vec2(.29,.42)*FragPos.y);
+ float stratum=height+.31*(slab-.5)+.09*(flake-.5);
+ float cut=smoothstep(.46,.53,stratum);
+ float bevel=smoothstep(.74,.91,stratum);
+ float grain=.45+.33*step(.46,slab)+.22*step(.62,flake);
+ float facet=.5+.5*abs(dot(n.xz,vec2(.6,.8)));
+ vec3 light=mix(vec3(.034,.106,.179),vec3(.072,.101,.214),phase);
+ return light*facet*grain*(.11+.27*cut+.57*bevel);
+}
 void main(){
  vec3 n=normalize(Normal);vec3 base=objectColor;
  bool sampleSlate=materialKind==20 && useTexture && useForestGroundTexture;
@@ -72,6 +90,19 @@ void main(){
    float circle=lineInk(abs(length(p.xz)-1.9),.13);
    emission+=circle*vec3(.68,.20,.025)*(.65+.35*sin(forestWarnings[i]*25.13));
   }
+  if(outerShell.x>0.){
+   // A faint vein on the outer side of the seam. Filter the thin edge
+   // in world units as it recedes. No symbols or warning-like pulses.
+   float edge=length(FragPos.xz)-outerShell.x;
+   float aa=max(fwidth(edge),.015);
+   float seam=1.-smoothstep(.035,.085+min(.65,aa*.6),abs(edge));
+   float tail=smoothstep(-.05,.18,edge)*(1.-smoothstep(.19,1.45,edge));
+   float raised=.62+.38*sin(FragPos.x*.79+FragPos.z*.49+time*.38);
+   float visible=1.-smoothstep(15.,43.,length(FragPos.xz-cameraPosition.xz));
+   float guide=(seam*min(1.,.58/aa)+.24*tail)*(1.-smoothstep(0.,.15,emission.r));
+   emission+=vec3(.168,.133,.385)*guide*visible*(.58+.42*raised);
+   base*=mix(vec3(1.),vec3(.86,.63,.87),outerShell.y);
+  }
  }else if(materialKind==23){
   // Broad facets and irregular luminous fictional script on the actual spire.
   float angle=atan(FragPos.z,FragPos.x)+FragPos.y*.011;
@@ -95,9 +126,10 @@ void main(){
   base*=.65+.25*leaves+.22*woody;
  }else{
   base*=.8+.2*noise(FragPos.xz*.8+FragPos.y*.2);
+  if(materialKind==21 && !useTexture)emission=mineralRim(n);
  }
  vec3 light=illumination(n);
- // Leaf and bark receive diffuse sky fill, without adding a second light source.
+ // The mineral rim and legacy foliage share the diffuse sky fill.
  if(materialKind==21)light+=ambientLight*1.25;
  vec3 color=base*light+emission;
  color*=mix(vec3(1.),vec3(1.05,.90,1.10),phase);

@@ -60,7 +60,8 @@ else ifeq ($(PLATFORM),macos)
     CC = $(CACHE) clang
     INCLUDES += -I/opt/homebrew/include -I/usr/local/include
     LDFLAGS := -L/opt/homebrew/lib -L/usr/local/lib
-    LIBS := -lglfw -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox
+    GLFW_LIB ?= -lglfw
+    LIBS := $(GLFW_LIB) -framework OpenGL -framework Cocoa -framework IOKit -framework CoreVideo -framework CoreAudio -framework AudioToolbox
     APP_TARGET := silic2$(TARGET_SUFFIX)
     define make-dir
 	@mkdir -p "$@"
@@ -80,8 +81,12 @@ endif
 
 # Keep full source paths so files with the same basename can coexist in
 # different modules without object-file collisions.
-ENGINE_SRCS := src/engine/main.cpp \
-               src/engine/app.cpp src/engine/app_crystal.cpp \
+APP_SRCS := src/engine/main.cpp src/engine/app.cpp src/engine/app_crystal.cpp \
+            src/engine/app_input.cpp src/engine/app_acceptance.cpp \
+            src/engine/app_ascension.cpp src/engine/app_ascension_routes.cpp \
+            src/engine/app_riftspine.cpp
+APP_ONLY_OBJS := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(APP_SRCS))
+ENGINE_SRCS := $(APP_SRCS) src/engine/app_options.cpp \
                src/engine/camera.cpp \
                src/engine/collision.cpp \
                src/engine/shader.cpp \
@@ -98,9 +103,10 @@ ENGINE_SRCS := src/engine/main.cpp \
 ENGINE_C_SRCS := src/engine/glad.c
 
 PLAYER_SRCS := src/player/player.cpp \
-               src/player/weapon.cpp
+               src/player/weapon.cpp src/player/ascension_weapon.cpp
 
 ENEMY_SRCS := src/enemy/enemy.cpp src/enemy/crystal_enemy.cpp \
+              src/enemy/ascension_enemy.cpp \
               src/enemy/enemy_manager.cpp \
               src/enemy/enemy_projectile_system.cpp
 
@@ -111,9 +117,11 @@ HUD_SRCS := src/hud/crosshair.cpp \
             src/hud/minimap.cpp \
             src/hud/hud_renderer.cpp \
             src/hud/bitmap_font_renderer.cpp \
-            src/hud/hud_view_model.cpp
+            src/hud/hud_view_model.cpp \
+            src/hud/ascension_hud.cpp
 
 GAME_SRCS := src/game/seed_service.cpp \
+             src/game/augment.cpp src/game/ascension.cpp src/game/riftspine.cpp \
              src/game/run_stats.cpp \
              src/game/run_controller.cpp \
              src/game/arena_definition.cpp \
@@ -129,7 +137,8 @@ C_OBJS := $(patsubst src/%.c,$(OBJ_DIR)/%.o,$(C_SRCS))
 APP_OBJS := $(CPP_OBJS) $(C_OBJS)
 
 TEST_SRCS := tests/test_main.cpp \
-             tests/camera_lean_test.cpp \
+             tests/ascension_test.cpp tests/riftspine_test.cpp tests/riftspine_art_test.cpp \
+             tests/app_input_test.cpp tests/camera_lean_test.cpp \
              tests/simple_json_test.cpp \
              tests/map_test.cpp \
              tests/map_navigation_test.cpp \
@@ -147,12 +156,11 @@ TEST_SRCS := tests/test_main.cpp \
              tests/player_roll_test.cpp
 TEST_OBJS := $(patsubst tests/%.cpp,$(OBJ_DIR)/tests/%.o,$(TEST_SRCS))
 GAME_OBJS := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(GAME_SRCS))
-TEST_SUPPORT_SRCS := src/player/player.cpp src/engine/camera.cpp src/engine/game_config.cpp \
-                     src/hud/bitmap_font_renderer.cpp src/hud/hud_view_model.cpp \
-                     src/enemy/enemy_projectile_system.cpp src/enemy/enemy_manager.cpp src/engine/shader.cpp \
+TEST_SUPPORT_SRCS := src/engine/app_options.cpp $(PLAYER_SRCS) src/engine/camera.cpp src/engine/game_config.cpp \
+                     src/hud/bitmap_font_renderer.cpp src/hud/hud_view_model.cpp src/hud/ascension_hud.cpp \
+                     $(ENEMY_SRCS) src/engine/shader.cpp \
                      src/audio/audio_system.cpp \
                      src/audio/miniaudio_impl.cpp \
-                     src/enemy/enemy.cpp src/enemy/crystal_enemy.cpp \
                      src/engine/map.cpp \
                      src/engine/mesh_asset.cpp \
                      src/engine/spatial_world.cpp \
@@ -161,12 +169,15 @@ TEST_SUPPORT_SRCS := src/player/player.cpp src/engine/camera.cpp src/engine/game
 TEST_SUPPORT_OBJS := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(TEST_SUPPORT_SRCS)) $(OBJ_DIR)/engine/glad.o
 TEST_TARGET := $(BUILD_DIR)/silic2-tests$(if $(filter windows,$(PLATFORM)),.exe,)
 
+SHARD_FIELD_CHECK_OBJ := $(OBJ_DIR)/environment/validation/shard_field_test.o
+SHARD_FIELD_CHECK_TARGET := $(BUILD_DIR)/shard-field-check$(if $(filter windows,$(PLATFORM)),.exe,)
+
 HORROR_PREVIEW_OBJ := $(OBJ_DIR)/tests/horror_scene_preview.o
 HORROR_PREVIEW_TARGET := $(BUILD_DIR)/horror-scene-preview$(if $(filter windows,$(PLATFORM)),.exe,)
 
 SPATIAL_PROBE_OBJ := $(OBJ_DIR)/tests/spatial_combat_probe.o
 SPATIAL_PROBE_TARGET := $(BUILD_DIR)/spatial-combat-probe
-ALL_OBJS := $(APP_OBJS) $(TEST_OBJS) $(HORROR_PREVIEW_OBJ) $(SPATIAL_PROBE_OBJ)
+ALL_OBJS := $(APP_OBJS) $(TEST_OBJS) $(SHARD_FIELD_CHECK_OBJ) $(HORROR_PREVIEW_OBJ) $(SPATIAL_PROBE_OBJ)
 DEPS := $(ALL_OBJS:.o=.d)
 OBJ_DIRS := $(sort $(patsubst %/,%,$(dir $(ALL_OBJS))))
 
@@ -180,6 +191,11 @@ $(APP_TARGET): $(APP_OBJS)
 # Compile C++ and C sources. Each compiler also writes a matching .d file so
 # header changes rebuild exactly the translation units that include them.
 $(ALL_OBJS): | $(OBJ_DIRS)
+
+ifeq ($(PLATFORM),macos)
+# Only the card click handler needs Cocoa's current mouse-down event.
+$(OBJ_DIR)/engine/app_input.o: override CXXFLAGS += -x objective-c++
+endif
 
 $(OBJ_DIRS):
 	$(make-dir)
@@ -198,11 +214,21 @@ $(OBJ_DIR)/tests/%.o: tests/%.cpp
 $(TEST_TARGET): $(TEST_OBJS) $(GAME_OBJS) $(TEST_SUPPORT_OBJS)
 	$(CXX) $(TEST_OBJS) $(GAME_OBJS) $(TEST_SUPPORT_OBJS) -o $@ $(LDFLAGS) $(LIBS)
 
-test: $(TEST_TARGET)
+# The shard fixture has its own main and only needs the CPU simulation.
+$(SHARD_FIELD_CHECK_TARGET): $(SHARD_FIELD_CHECK_OBJ) $(OBJ_DIR)/game/ascension.o \
+                            $(OBJ_DIR)/game/augment.o $(OBJ_DIR)/game/seed_service.o \
+                            $(OBJ_DIR)/engine/simple_json.o $(OBJ_DIR)/engine/spatial_world.o
+	$(CXX) $^ -o $@ $(LDFLAGS)
+
+shard-field-check: $(SHARD_FIELD_CHECK_TARGET)
+	./$(SHARD_FIELD_CHECK_TARGET)
+.PHONY: shard-field-check
+
+test: $(TEST_TARGET) shard-field-check
 	./$(TEST_TARGET)
 
 # Opt-in synthetic GL capture; building this target never opens a window.
-$(HORROR_PREVIEW_TARGET): $(HORROR_PREVIEW_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(HORROR_PREVIEW_TARGET): $(HORROR_PREVIEW_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 
 horror-preview: $(HORROR_PREVIEW_TARGET)
@@ -213,10 +239,20 @@ $(CRYSTAL_POSE_OBJ): | $(OBJ_DIR)/character/preview
 $(OBJ_DIR)/character/preview:
 	$(make-dir)
 -include $(CRYSTAL_POSE_OBJ:.o=.d)
-$(CRYSTAL_POSE_TARGET): $(CRYSTAL_POSE_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(CRYSTAL_POSE_TARGET): $(CRYSTAL_POSE_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 crystal-creature-check: $(CRYSTAL_POSE_TARGET)
 .PHONY: crystal-creature-check
+
+# Build only. Run the GL check separately with its output directory.
+ADS_WEAPON_OBJ := $(OBJ_DIR)/character/preview/ads_weapon_check.o
+ADS_WEAPON_TARGET := $(BUILD_DIR)/ads-weapon-check$(if $(filter windows,$(PLATFORM)),.exe,)
+$(ADS_WEAPON_OBJ): | $(OBJ_DIR)/character/preview
+-include $(ADS_WEAPON_OBJ:.o=.d)
+$(ADS_WEAPON_TARGET): $(ADS_WEAPON_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
+	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
+ads-weapon-check: $(ADS_WEAPON_TARGET)
+.PHONY: ads-weapon-check
 
 # Convenience configuration targets
 debug:
@@ -313,7 +349,7 @@ FOREST_GL_CHECK_OBJ := $(OBJ_DIR)/tests/forest_translucency_check.o
 FOREST_GL_CHECK_TARGET := $(BUILD_DIR)/forest-translucency-check
 $(FOREST_GL_CHECK_OBJ): | $(OBJ_DIR)/tests
 -include $(FOREST_GL_CHECK_OBJ:.o=.d)
-$(FOREST_GL_CHECK_TARGET): $(FOREST_GL_CHECK_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(FOREST_GL_CHECK_TARGET): $(FOREST_GL_CHECK_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 forest-translucency-check: $(FOREST_GL_CHECK_TARGET)
 .PHONY: forest-translucency-check
@@ -323,7 +359,7 @@ FOREST_RENDER_PROBE_OBJ := $(OBJ_DIR)/tests/forest_render_probe.o
 FOREST_RENDER_PROBE_TARGET := $(BUILD_DIR)/forest-render-probe
 $(FOREST_RENDER_PROBE_OBJ): | $(OBJ_DIR)/tests
 -include $(FOREST_RENDER_PROBE_OBJ:.o=.d)
-$(FOREST_RENDER_PROBE_TARGET): $(FOREST_RENDER_PROBE_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(FOREST_RENDER_PROBE_TARGET): $(FOREST_RENDER_PROBE_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 forest-render-probe: $(FOREST_RENDER_PROBE_TARGET)
 .PHONY: forest-render-probe
@@ -333,7 +369,7 @@ ADS_CHECK_OBJ := $(OBJ_DIR)/tests/aim_state_test.o
 ADS_CHECK_TARGET := $(BUILD_DIR)/aim-state-check
 $(ADS_CHECK_OBJ): | $(OBJ_DIR)/tests
 -include $(ADS_CHECK_OBJ:.o=.d)
-$(ADS_CHECK_TARGET): $(ADS_CHECK_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(ADS_CHECK_TARGET): $(ADS_CHECK_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 ads-check: $(ADS_CHECK_TARGET)
 	./$(ADS_CHECK_TARGET)
@@ -355,7 +391,7 @@ PLAYER_AURA_CHECK_OBJ := $(OBJ_DIR)/tests/player_aura_test.o
 PLAYER_AURA_CHECK_TARGET := $(BUILD_DIR)/player-aura-check
 $(PLAYER_AURA_CHECK_OBJ): | $(OBJ_DIR)/tests
 -include $(PLAYER_AURA_CHECK_OBJ:.o=.d)
-$(PLAYER_AURA_CHECK_TARGET): $(PLAYER_AURA_CHECK_OBJ) $(filter-out $(OBJ_DIR)/engine/main.o $(OBJ_DIR)/engine/app.o $(OBJ_DIR)/engine/app_crystal.o,$(APP_OBJS))
+$(PLAYER_AURA_CHECK_TARGET): $(PLAYER_AURA_CHECK_OBJ) $(filter-out $(APP_ONLY_OBJS),$(APP_OBJS))
 	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS)
 player-aura-check: $(PLAYER_AURA_CHECK_TARGET)
 	./$(PLAYER_AURA_CHECK_TARGET)

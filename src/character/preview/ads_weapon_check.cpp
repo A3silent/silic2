@@ -6,6 +6,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -27,6 +28,71 @@ struct CharacterGeometryProbe {
     static void recoil(CharacterPresentation& p){p.recoil=1;p.slideBlend=1;}
 };
 }
+
+static void resizeTarget(GLuint color,GLuint depth,int width,int height) {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,color);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,width,height,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
+    glBindRenderbuffer(GL_RENDERBUFFER,depth);
+    glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,width,height);
+    require(glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE,"world FBO");
+    glViewport(0,0,width,height);
+    glScissor(0,0,width,height);
+}
+
+// Render both presets at the same pose. Bright blue is the difficult case:
+// the original centre can disappear against the luminous Crystal spire.
+static void checkCrystalContrast(CharacterPresentation& p,GLuint color,GLuint depth) {
+    using RGB=std::array<unsigned char,3>;
+    struct View { int width,height; float aspect; };
+    struct Pose { float aim; int hz; };
+    constexpr View views[]={{640,400,16.f/9.f},{640,400,21.f/9.f},{960,600,1.6f}};
+    constexpr Pose poses[]={{0,0},{1,0},{1,30},{1,60},{1,144},{1,240}};
+    for(const auto& view:views) {
+        const int w=view.width,h=view.height;
+        resizeTarget(color,depth,w,h);
+        const auto projection=glm::perspective(glm::radians(32.f),view.aspect,.05f,100.f);
+        std::vector<float> before(w*h),after(w*h);
+        std::vector<RGB> base(w*h),crystal(w*h),repeat(w*h);
+        for(float overscan:{1.f,1.08f}) for(const auto& [aim,hz]:poses) {
+            p.reset();
+            FirstPersonView fp;fp.aimBlend=aim;fp.sliding=hz>0;fp.speed=hz>0?10.f:0.f;
+            p.update(.1f,fp);
+            // Follow the real frame order, including recoil decay before render.
+            if(hz) {p.onPrimaryShot();p.update(1.f/hz,fp);}
+            auto capture=[&](bool contrast,std::vector<RGB>& pixels) {
+                glDepthMask(GL_TRUE);glClearDepth(.63);glClearColor(.28f,.54f,.76f,1);
+                glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);glDepthMask(GL_FALSE);
+                glReadPixels(0,0,w,h,GL_DEPTH_COMPONENT,GL_FLOAT,before.data());
+                p.renderFirstPerson(projection,overscan,contrast);
+                glReadPixels(0,0,w,h,GL_DEPTH_COMPONENT,GL_FLOAT,after.data());
+                glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE,pixels.data());
+                require(before==after&&glGetError()==GL_NO_ERROR,"contrast depth and GL state");
+            };
+            capture(false,base);capture(true,crystal);capture(false,repeat);
+            require(base==repeat,"switching back changed legacy frame");
+            p.update(0,fp);capture(true,repeat);
+            require(crystal==repeat,"paused contrast changed");
+            if(!aim) {require(base==crystal,"hip frame changed");continue;}
+
+            // Only the four-neighbour perimeter may change. The core and all
+            // other pixels, including the rest of the model, must be identical.
+            auto blue=[](RGB c){return c[2]>248&&c[1]>175&&c[0]<115;};
+            int count=0,dx=0,dy=0;
+            for(int i=0;i<w*h;++i) {
+                const int x=i%w-w/2,y=i/w-h/2;
+                const bool central=x>=-6&&x<6&&y>=-6&&y<6;
+                if(central&&blue(base[i])) {++count;dx+=2*x+1;dy+=2*y+1;}
+                const bool edge=central&&!blue(base[i])&&(blue(base[i-1])||blue(base[i+1])||
+                                                          blue(base[i-w])||blue(base[i+w]));
+                if(edge) require(crystal[i][0]<=6&&crystal[i][1]<=11&&crystal[i][2]<=22,"rim gap");
+                else require(base[i]==crystal[i],"non-rim pixel changed");
+            }
+            require(count>=4&&count<=24&&dx==0&&dy==0,"off-centre or missing ADS core");
+        }
+    }
+}
+
 int main(int argc,char** argv) {
     const std::filesystem::path out=argc>1?argv[1]:"/tmp/silic2-ads-art";
     std::filesystem::create_directories(out);
@@ -45,12 +111,11 @@ int main(int argc,char** argv) {
     glfwMakeContextCurrent(window);require(gladLoadGLLoader((GLADloadproc)glfwGetProcAddress),"GLAD");
     GLuint fbo,color,depth;
     glGenFramebuffers(1,&fbo);glBindFramebuffer(GL_FRAMEBUFFER,fbo);glGenTextures(1,&color);glBindTexture(GL_TEXTURE_2D,color);
-    glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,480,300,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
     glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color,0);
-    glGenRenderbuffers(1,&depth);glBindRenderbuffer(GL_RENDERBUFFER,depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,480,300);
+    glGenRenderbuffers(1,&depth);glBindRenderbuffer(GL_RENDERBUFFER,depth);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
-    require(glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE,"world FBO");glViewport(0,0,480,300);
     for(int fallback=0;fallback<2;++fallback) {
+        resizeTarget(color,depth,480,300);
         CharacterPresentation p;CharacterGeometryProbe::cpu(p);
         require(p.init(fallback?"/missing/handless-fallback.json":"res/config/weapon_presentation.json"),"presentation init");
         for(int frame=0;frame<4;++frame) {
@@ -87,8 +152,10 @@ int main(int argc,char** argv) {
             f<<"P6\n480 300\n255\n";for(int y=299;y>=0;--y)f.write((char*)image.data()+y*480*3,480*3);
             require(glGetError()==GL_NO_ERROR,"no GL errors");
         }
+        checkCrystalContrast(p,color,depth);
         p.shutdown();require(glGetError()==GL_NO_ERROR,"clean shutdown");
     }
     glDeleteRenderbuffers(1,&depth);glDeleteTextures(1,&color);glDeleteFramebuffers(1,&fbo);glfwDestroyWindow(window);glfwTerminate();
     std::cout<<"ADS art: 100 pose alignments, actual/fallback hip-transition-ADS-slide/recoil, state/depth, zero-delta/reset passed.\n";
+    std::cout<<"Crystal contrast passed: 72 preset comparisons, stable cores, edges, pause and switch-back.\n";
 }

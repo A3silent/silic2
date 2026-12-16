@@ -27,12 +27,14 @@ namespace {
 struct Wave {
     int second;
     int chasers, sentries, hounds, rays, censers;
+    // Keep the first hatch and the first dive clear of simultaneous arrivals.
+    int ascensionSecond=-1;
 };
 // The opening preserves one readable introduction to each move. From 45s on,
 // the pulse table supplies ordinary enemies as well as the later heavy waves.
 constexpr Wave crystalOpening[] = {
-    {0,2,0,0,0,0}, {12,0,0,1,0,0}, {25,3,1,0,0,0}, {36,0,0,0,1,0},
-    {50,0,0,1,0,0}, {62,0,0,0,0,1}, {76,0,0,1,1,0}
+    {0,2,0,0,0,0}, {12,0,0,1,0,0,17}, {25,3,1,0,0,0}, {36,0,0,0,1,0,39},
+    {50,0,0,1,0,0}, {62,0,0,0,0,1}, {76,0,0,1,1,0,82}
 };
 struct Pressure {
     double interval;
@@ -52,7 +54,7 @@ unsigned stageAt(double seconds) {
     return static_cast<unsigned>(std::min(4.0,std::floor((seconds+1.e-9)/EncounterDirector::PressureInterval)));
 }
 bool newCreature(EnemyType type) {
-    return type == EnemyType::ForkHound || type == EnemyType::VeilRay || type == EnemyType::HangingCenser;
+    return crystalCombat::isCrystalEnemy(type) || isAscensionEnemy(type);
 }
 
 AABB spawnBounds(EnemyType type, glm::vec3 feet) {
@@ -62,6 +64,9 @@ AABB spawnBounds(EnemyType type, glm::vec3 feet) {
         case EnemyType::VeilRay: size = crystalCombat::RaySize; break;
         case EnemyType::HangingCenser: size = crystalCombat::CenserSize; break;
         case EnemyType::ForkHound: size = crystalCombat::HoundSize; break;
+        case EnemyType::Spawner: size=crystalCombat::SpawnerSize;break;
+        case EnemyType::Anchor: size=crystalCombat::AnchorSize;break;
+        case EnemyType::Harrier: size=crystalCombat::HarrierSize;break;
         case EnemyType::Sentry: size = {1.2f,1.f,1.2f}; break;
         default: size = {.6f,1.8f,.6f}; break;
     }
@@ -93,7 +98,9 @@ bool hasTakeoffSpace(const ArenaDefinition& arena, glm::vec3 feet, EnemyType typ
     // The actor may touch its supporting floor. Test its full width above the
     // floor all the way to cruising height without inflating its vertical size.
     corridor.min.y+=.01f;
-    const float altitude=type==EnemyType::VeilRay ? crystalCombat::RayAltitude : crystalCombat::CenserAltitude;
+    const float altitude=type==EnemyType::VeilRay ? crystalCombat::RayAltitude :
+                         type==EnemyType::HangingCenser ? crystalCombat::CenserAltitude :
+                         type==EnemyType::Harrier ? crystalCombat::HarrierAltitude : 0.f;
     corridor.max.y+=std::max(0.f,arena.floorY+altitude-feet.y);
     const auto center=(arena.minXZ+arena.maxXZ)*.5f;
     const auto extent=glm::min((arena.maxXZ-arena.minXZ)*.5f,glm::vec2(crystalCombat::CrystalFlightRadius));
@@ -140,7 +147,18 @@ size_t EncounterDirector::crystalMaxAlive(EnemyType type) {
         maximum=std::max(maximum,stage.caps[size_t(type)]);
     return maximum;
 }
+size_t EncounterDirector::ascensionCap(EnemyType type,unsigned stage) {
+    using namespace crystalCombat;
+    switch(type) {
+        case EnemyType::Spawner:return SpawnerCap;
+        case EnemyType::Anchor:return stage<3 ? 1 : AnchorCap;
+        case EnemyType::Harrier:return stage<2 ? 1 : stage==2 ? 2 : HarrierCap;
+        case EnemyType::Hatchling:return HatchlingCap;
+        default:return crystalCap(type,stage);
+    }
+}
 size_t EncounterDirector::cap(EnemyType type,double time) const {
+    if(ascensionActive) return ascensionCap(type,stageAt(time));
     if(isEndless()) return crystalCap(type,stageAt(time));
     return type==EnemyType::Chaser ? ChaserCap : SentryCap;
 }
@@ -164,7 +182,8 @@ void EncounterDirector::enqueue(EnemyType type,double time) {
     request.id=nextId++;
     request.type=type;
     request.scheduled=request.nextAttempt=time;
-    const bool allRifts=newCreature(type) || (isEndless() && time>=PressureInterval);
+    const bool allRifts=newCreature(type) || (isEndless() && time>=PressureInterval) ||
+                        (ascensionActive && type==EnemyType::Chaser);
     const int count=type==EnemyType::Sentry ? int(arena.sentryPositions.size()) :
                     allRifts ? int(arena.rifts.size()) : std::min(4,int(arena.rifts.size()));
     request.candidateOrder.resize(count);
@@ -189,6 +208,22 @@ void EncounterDirector::nextCrystalPulse(const EnemyCounts& live) {
         for(size_t j=0;j<tuning.perPulse[i] && reserved[i]<tuning.caps[i];++j,++reserved[i])
             enqueue(static_cast<EnemyType>(i),nextPulse);
     }
+    if(ascensionActive) {
+        // These reinforce on separate beats. There is no direct rift request
+        // for hatchlings: only a living spawner can produce a pair.
+        auto reinforce=[&](EnemyType type,unsigned every,unsigned offset) {
+            if(pulseInStage%every==offset && reserved[size_t(type)]<ascensionCap(type,stage))
+                enqueue(type,nextPulse);
+        };
+        if(stage==1) {
+            reinforce(EnemyType::Spawner,6,1);
+            reinforce(EnemyType::Anchor,6,3);
+        } else {
+            reinforce(EnemyType::Spawner,stage==2 ? 5 : stage==3 ? 6 : 10,2);
+            reinforce(EnemyType::Anchor,stage==2 ? 4 : stage==3 ? 5 : 8,1);
+            reinforce(EnemyType::Harrier,stage==2 ? 3 : stage==3 ? 4 : 5,0);
+        }
+    }
     ++pulseInStage;
     const double period=std::floor((nextPulse+1.e-9)/PressureInterval);
     const double boundary=(period+1)*PressureInterval;
@@ -199,7 +234,8 @@ void EncounterDirector::nextCrystalPulse(const EnemyCounts& live) {
     if(nextPulse>=boundary-1.e-8) { nextPulse=boundary; pulseInStage=0; }
 }
 
-void EncounterDirector::reset(uint64_t seed) {
+void EncounterDirector::reset(uint64_t seed,bool ascension) {
+    ascensionActive=ascension && isEndless();
     elapsed=0;
     counters={};
     requests.clear();
@@ -210,12 +246,28 @@ void EncounterDirector::reset(uint64_t seed) {
     constexpr std::array<int,8> times{{0,10,22,34,46,58,70,82}};
     constexpr std::array<int,8> chasers{{2,3,3,4,4,5,5,6}};
     if (arena.encounterProfile == EncounterProfile::CrystalSurvival) {
+        if(ascensionActive) {
+            if(ascensionClear.empty()) {
+                for(auto feet:arena.rifts) {
+                    auto clear=[&](EnemyType type) {
+                        auto size=spawnBounds(type,feet).getSize();
+                        return arena.isWalkable(feet,size.x*.5f) && hasTakeoffSpace(arena,feet,type);
+                    };
+                    ascensionClear.push_back({clear(EnemyType::Spawner),clear(EnemyType::Anchor),
+                                              clear(EnemyType::Harrier)});
+                }
+            }
+            enqueue(EnemyType::Spawner,12-WarningDuration);
+            enqueue(EnemyType::Anchor,34-WarningDuration);
+            enqueue(EnemyType::Harrier,76-WarningDuration);
+        }
         for (const Wave& w : crystalOpening) {
-            for (int i=0; i<w.chasers; ++i) enqueue(EnemyType::Chaser,w.second);
-            for (int i=0; i<w.sentries; ++i) enqueue(EnemyType::Sentry,w.second);
-            for (int i=0; i<w.hounds; ++i) enqueue(EnemyType::ForkHound,w.second);
-            for (int i=0; i<w.rays; ++i) enqueue(EnemyType::VeilRay,w.second);
-            for (int i=0; i<w.censers; ++i) enqueue(EnemyType::HangingCenser,w.second);
+            const int second=ascensionActive && w.ascensionSecond>=0 ? w.ascensionSecond : w.second;
+            for (int i=0; i<w.chasers; ++i) enqueue(EnemyType::Chaser,second);
+            for (int i=0; i<w.sentries; ++i) enqueue(EnemyType::Sentry,second);
+            for (int i=0; i<w.hounds; ++i) enqueue(EnemyType::ForkHound,second);
+            for (int i=0; i<w.rays; ++i) enqueue(EnemyType::VeilRay,second);
+            for (int i=0; i<w.censers; ++i) enqueue(EnemyType::HangingCenser,second);
         }
         return;
     }
@@ -242,6 +294,9 @@ std::vector<DirectorEvent> EncounterDirector::update(double dt, const DirectorIn
         if (arena.encounterProfile!=EncounterProfile::CrystalSurvival) return false;
         if (type==EnemyType::VeilRay && !takeoffClear[index][0]) return true;
         if (type==EnemyType::HangingCenser && !takeoffClear[index][1]) return true;
+        if (type==EnemyType::Spawner && !ascensionClear[index][0]) return true;
+        if (type==EnemyType::Anchor && !ascensionClear[index][1]) return true;
+        if (type==EnemyType::Harrier && !ascensionClear[index][2]) return true;
         const auto body=spawnBounds(type,arena.rifts[index]);
         return std::any_of(current.liveBounds.begin(),current.liveBounds.end(),
                            [&](const AABB& other){return body.intersects(other);});
@@ -332,7 +387,9 @@ std::vector<DirectorEvent> EncounterDirector::update(double dt, const DirectorIn
             bool anySafe = !usesRift;
             int fallback = -1;
             float best=std::numeric_limits<float>::infinity();
-            const bool pressureRift=isEndless() && usesRift && time>=PressureInterval;
+            const bool chaserPair=ascensionActive && request.type==EnemyType::Chaser;
+            const bool pressureRift=isEndless() && usesRift &&
+                (time>=PressureInterval || isAscensionEnemy(request.type) || chaserPair);
             // Some mouths target the current position, others intercept progress along the lane.
             const auto focus=input.playerPosition+input.playerVelocity*(.7f*float(request.id%4));
             for (int index : request.candidateOrder) {
@@ -349,7 +406,38 @@ std::vector<DirectorEvent> EncounterDirector::update(double dt, const DirectorIn
                         const float range=glm::distance(arena.rifts[index],input.playerPosition);
                         // Keep the large crowd in the fight; distant legal rifts still serve an
                         // edited arena with no reachable close candidate.
-                        const float score=glm::distance(arena.rifts[index],focus)+(range>58.f ? 26.f : 0.f);
+                        float score=glm::distance(arena.rifts[index],focus)+(range>58.f ? 26.f : 0.f);
+                        // A frontal cut needs a driver on another bearing. The
+                        // seeded candidate order breaks ties between shoulders.
+                        if(chaserPair) {
+                            const auto bearing=(arena.rifts[index]-input.playerPosition)/range;
+                            for(const auto& other:requests) {
+                                if(other.finished || other.warningStart<0 || other.type!=EnemyType::Chaser) continue;
+                                const auto offset=arena.rifts[other.location]-input.playerPosition;
+                                const float distance=glm::length(offset);
+                                if(distance>.01f) score+=18.f*std::max(0.f,glm::dot(offset/distance,bearing));
+                            }
+                        }
+                        if (stageAt(time)>=3 && newCreature(request.type)) {
+                            // Hounds are scheduled first. Give them a running
+                            // approach from the trailing side instead of always
+                            // claiming the nearest mouth before the air wave.
+                            const auto direction=glm::normalize(arena.rifts[index]-input.playerPosition);
+                            if (request.type==EnemyType::ForkHound) {
+                                score=std::abs(range-60.f);
+                                if (glm::length(input.playerVelocity)>.1f)
+                                    score+=30.f*glm::dot(glm::normalize(input.playerVelocity),direction);
+                            }
+                            // Separate simultaneous warnings around the player.
+                            // This is a preference; never relax any safety test.
+                            for (const auto& other:requests) {
+                                if (other.finished || other.warningStart<0 || other.location<0) continue;
+                                const auto offset=arena.rifts[other.location]-input.playerPosition;
+                                const float distance=glm::length(offset);
+                                if (distance>.01f)
+                                    score+=35.f*std::max(0.f,glm::dot(offset/distance,direction));
+                            }
+                        }
                         if(score<best) {best=score;fallback=index;}
                         continue;
                     }

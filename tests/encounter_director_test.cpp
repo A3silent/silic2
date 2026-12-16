@@ -373,6 +373,54 @@ void testCrystalEncounters() {
     for (float v : late.warningProgress()) require(v<0,"same-seed restart clears peripheral warnings");
 }
 
+void testLateCrystalApproaches() {
+    Map map;
+    require(map.loadFromFile("res/maps/starry_crystal_arena.json"),"load Crystal approach fixture");
+    const auto arena=ArenaDefinition::fromMap(map);
+    // Keep the same position and vary only the runner's heading. Use a fresh
+    // roster each step to inspect an unconstrained 180-second pulse.
+    for (float sign:{-1.f,1.f}) {
+        EncounterDirector director(arena);
+        DirectorInput input;
+        input.playerPosition={22,0,0};
+        input.playerVelocity={0,0,sign*5.f};
+        EnemyCounts count{};
+        std::vector<bool> reserved(arena.rifts.size());
+        bool closeAir=false, forwardAir=false, trailingHound=false;
+        unsigned warnings=0, nextWarnings=0;
+        while (director.combatSeconds()<182.) {
+            for(const auto& event:director.update(.05,input)) {
+                if(event.type==EnemyType::Sentry || event.scheduledSeconds<179.999) continue;
+                if(event.kind==DirectorEvent::Kind::WarningStarted && event.scheduledSeconds<181.) {
+                    require(!reserved[event.locationIndex],"each late warning has its own rift");
+                    reserved[event.locationIndex]=true;
+                    ++warnings;
+                }
+                if(event.kind==DirectorEvent::Kind::WarningStarted && event.scheduledSeconds>=181.) {
+                    require(std::abs(event.scheduledSeconds-181.8)<1.e-6,"late waves keep 1.8s cadence");
+                    ++nextWarnings;
+                }
+                if(event.kind!=DirectorEvent::Kind::Spawn) continue;
+                ++count[size_t(event.type)];
+                require(reserved[event.locationIndex] && std::abs(event.combatSeconds-181.2)<1.e-6,
+                        "all six arrivals use their original 1.2s telegraph");
+                const auto delta=event.position-input.playerPosition;
+                require(glm::length(delta)>=18.f,"interception never relaxes the safe radius");
+                if(event.type==EnemyType::ForkHound) trailingHound=sign*delta.z<0 && glm::length(delta)>40;
+                else {
+                    closeAir|=glm::length(delta)<25;
+                    forwardAir|=sign*delta.z>30;
+                }
+            }
+        }
+        require(warnings==6 && nextWarnings==6 && count[size_t(EnemyType::Chaser)]==0 &&
+                count[size_t(EnemyType::ForkHound)]==1 && count[size_t(EnemyType::VeilRay)]==3 &&
+                count[size_t(EnemyType::HangingCenser)]==2,"late Crystal roster and pulse size are preserved");
+        require(closeAir && forwardAir && trailingHound,
+                "the trailing hound leaves the near and forward rifts available to flying attackers");
+    }
+}
+
 void testChaserWarningAtStageBoundary() {
     Map map;
     require(map.loadFromFile("res/maps/starry_crystal_arena.json"),"load Crystal phase transition fixture");
@@ -476,10 +524,106 @@ void testFlyingSpawnClearance() {
     require(eventFor(ground.update(1.21,under),EnemyType::Chaser,DirectorEvent::Kind::Spawn),
             "a ground enemy can spawn beneath a body that has fully lifted out of its volume");
 }
+void testAscensionWaves() {
+    Map map;
+    require(map.loadFromFile("res/maps/starry_crystal_arena.json"),"load Crystal for ascension waves");
+    const auto arena=ArenaDefinition::fromMap(map);
+    EncounterDirector director(arena);
+    DirectorInput input;
+    input.playerPosition=arena.playerStart;
+    const auto timeline=[&](double dt,bool ascension) {
+        director.reset(42,ascension);
+        std::vector<DirectorEvent> events;
+        while(director.combatSeconds()<215) {
+            const auto batch=director.update(dt,input);
+            events.insert(events.end(),batch.begin(),batch.end());
+        }
+        return events;
+    };
+    const auto base=timeline(1./30,false);
+    const auto advanced=timeline(1./30,true);
+    equalEvents(advanced,timeline(1./144,true));
+    equalEvents(base,timeline(1./30,false));
+    for(const auto& e:base) require(!isAscensionEnemy(e.type),"ENDLESS keeps its original roster");
+
+    // The opening pair must both be in the fight before the first brood.
+    // The starting rift faces the player. Either near shoulder can drive.
+    bool left=false,right=false;
+    for(unsigned seed=0;seed<8;++seed) {
+        director.reset(seed,true);
+        const auto opening=director.update(1.21,input);
+        require(opening.size()==4 && opening[0].kind==DirectorEvent::Kind::WarningStarted &&
+                opening[1].kind==DirectorEvent::Kind::WarningStarted,"both opening mouths warn first");
+        for(int i=0;i<2;++i) {
+            const auto& spawn=opening[i+2];
+            require(spawn.kind==DirectorEvent::Kind::Spawn && spawn.type==EnemyType::Chaser &&
+                    spawn.position==opening[i].position && spawn.combatSeconds==EncounterDirector::WarningDuration &&
+                    glm::distance(spawn.position,input.playerPosition)<34.f,
+                    "both introductions use nearby, fully warned mouths");
+        }
+        const auto a=opening[2].position-input.playerPosition,b=opening[3].position-input.playerPosition;
+        require(a.z<0 && glm::dot(a,b)<0,"the driver and cutter enter from separate bearings");
+        left|=b.x<0;
+        right|=b.x>0;
+    }
+    require(left && right,"equally close shoulders vary with the seed");
+
+    EnemyCounts arrived{};
+    for(const auto& e:advanced) {
+        if(e.kind!=DirectorEvent::Kind::Spawn) continue;
+        require(e.type!=EnemyType::Hatchling,"only a living spawner may hatch children");
+        require(e.combatSeconds<180 || e.type!=EnemyType::Chaser,"no late regular chaser");
+        if(!isAscensionEnemy(e.type)) continue;
+        require(glm::distance(e.position,input.playerPosition)>=18 &&
+                e.combatSeconds>=e.scheduledSeconds+EncounterDirector::WarningDuration-1.e-7 &&
+                arena.isWalkable(e.position,.65f),"new arrivals use legal warned rifts only");
+        const double intro=e.type==EnemyType::Spawner ? 12 : e.type==EnemyType::Anchor ? 34 : 76;
+        if(!arrived[size_t(e.type)]++)
+            require(std::abs(e.combatSeconds-intro)<1.e-6,"each new threat gets a separate introduction");
+    }
+    for(auto type:{EnemyType::Spawner,EnemyType::Anchor,EnemyType::Harrier})
+        require(arrived[size_t(type)]>=2,"each ascension creature can reinforce after a kill");
+
+    // Invalidate the selected mouth between its warning and materialization.
+    director.reset(42,true);
+    director.update(10.75,input);
+    const auto warning=director.update(.1,input);
+    require(warning.size()==1 && warning.front().type==EnemyType::Spawner &&
+            warning.front().kind==DirectorEvent::Kind::WarningStarted,"initial spawner has a visible rift");
+    auto blocked=input;
+    blocked.playerPosition=warning.front().position;
+    auto retry=director.update(1.2,blocked);
+    require(retry.size()==2 && retry.front().kind==DirectorEvent::Kind::WarningCancelled &&
+            retry.back().reason==SpawnDelayReason::UnsafePlayerDistance,
+            "a player running into the warning cannot be spawned on");
+
+    // With no kills, reinforcements must stop instead of piling up requests.
+    director.reset(42,true);
+    auto full=input;
+    while(director.combatSeconds()<300) {
+        for(const auto& e:director.update(.1,full)) if(e.kind==DirectorEvent::Kind::Spawn) {
+            const auto count=++full.liveByType[size_t(e.type)];
+            require(count<=EncounterDirector::ascensionCap(e.type,director.pressureStage()),
+                    "ascension arrivals obey every current stage cap");
+            if(e.type==EnemyType::Sentry) full.occupiedSentrySlots[e.locationIndex]=true;
+        }
+        require(director.pendingCount()<64,"blocked ascension waves cannot grow indefinitely");
+    }
+    for(auto type:{EnemyType::Spawner,EnemyType::Anchor,EnemyType::Harrier})
+        require(full.liveByType[size_t(type)]==EncounterDirector::ascensionCap(type,4),"late caps are reachable");
+    EncounterDirector classic;
+    classic.reset(42,true);
+    require(!classic.isAscension(),"classic encounters ignore the new mode");
+    director.reset(42);
+    require(!director.isAscension() && director.combatSeconds()==0,"default reset drops ascension mode");
+}
+
 } // namespace
 
 void runEncounterDirectorTests() {
+    testAscensionWaves();
     testCrystalEncounters();
+    testLateCrystalApproaches();
     testChaserWarningAtStageBoundary();
     testFlyingSpawnClearance();
     testNavigation();

@@ -1,8 +1,11 @@
 #include "character/imported_weapon.h"
+#include "character/procedural_rifle.h"
 #include "engine/shader.h"
 #include "stb/stb_image.h"
+#include <glm/gtc/matrix_transform.hpp>
 #include <cstddef>
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <vector>
 namespace silic2 {
@@ -46,51 +49,33 @@ bool linked(const Shader& s){GLint ok=0;glGetProgramiv(s.ID,GL_LINK_STATUS,&ok);
 }
 struct ImportedWeapon::Impl {
     struct Part {GLuint vao=0,vbo=0,texture=0;GLsizei count=0;glm::vec4 color{1};bool emissive=false,bloomSource=false;};
-    std::vector<Part> parts;
-    std::unique_ptr<Shader> shader,overlay;
-    GLuint fbo=0,color=0,depth=0,overlayVao=0,white=0;int width=0,height=0;
-    glm::mat4 fit{1};glm::vec3 muzzle{0};
-    bool localBloom=false,proceduralMaterial=false;
-    ~Impl(){
-        for(auto& p:parts){if(p.vao)glDeleteVertexArrays(1,&p.vao);if(p.vbo)glDeleteBuffers(1,&p.vbo);if(p.texture)glDeleteTextures(1,&p.texture);}
-        if(white)glDeleteTextures(1,&white);
-        if(fbo)glDeleteFramebuffers(1,&fbo);if(color)glDeleteTextures(1,&color);
-        if(depth)glDeleteRenderbuffers(1,&depth);if(overlayVao)glDeleteVertexArrays(1,&overlayVao);
-    }
-    bool target(int w,int h){
-        if(w<=0||h<=0||w>8192||h>8192)return false;
-        glBindFramebuffer(GL_FRAMEBUFFER,fbo);
-        if(width==w&&height==h)return true;
-        glBindTexture(GL_TEXTURE_2D,color);
-        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
-        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color,0);
-        glBindRenderbuffer(GL_RENDERBUFFER,depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,w,h);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
-        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return false;
-        width=w;height=h;return true;
-    }
-};
-ImportedWeapon::ImportedWeapon()=default;
-ImportedWeapon::~ImportedWeapon()=default;
-bool ImportedWeapon::init(const WeaponAsset& asset,std::string& status){
-    GlState state;
-    try {
-        auto candidate=std::make_unique<Impl>();candidate->fit=asset.fit;candidate->muzzle=asset.muzzle;
-        candidate->localBloom=asset.localBloom;candidate->proceduralMaterial=asset.proceduralMaterial;
-        candidate->shader=std::make_unique<Shader>("res/shaders/character_imported.vert","res/shaders/character_imported.frag");
-        candidate->overlay=std::make_unique<Shader>("res/shaders/character_overlay.vert","res/shaders/character_overlay.frag");
-        if(!linked(*candidate->shader)||!linked(*candidate->overlay))throw std::runtime_error("imported weapon shader link failed");
-        // Always bind a complete texture, including untextured glove/material
-        // draws: some drivers validate samplers even behind a uniform branch.
-        glGenTextures(1,&candidate->white);glBindTexture(GL_TEXTURE_2D,candidate->white);
-        const unsigned char white[]={255,255,255,255};
-        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,white);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+    struct Geometry {
+        std::vector<Part> parts;
+        glm::mat4 fit{1};
+        glm::vec3 muzzle{0};
+        size_t reticlePart=static_cast<size_t>(-1);
+        bool localBloom=false,proceduralMaterial=false;
+        ~Geometry(){
+            for(auto& p:parts) {
+                if(p.vao) glDeleteVertexArrays(1,&p.vao);
+                if(p.vbo) glDeleteBuffers(1,&p.vbo);
+                if(p.texture) glDeleteTextures(1,&p.texture);
+            }
+        }
+    };
+    // Variants share shaders, compositor and one private depth target.
+    std::array<Geometry,size_t(Loadout::Count)> models;
+    size_t current=0;
+    void upload(Geometry& mesh,const WeaponAsset& asset) {
+        mesh.fit=asset.fit;
+        mesh.muzzle=asset.muzzle;
+        mesh.reticlePart=asset.reticlePart;
+        mesh.localBloom=asset.localBloom;
+        mesh.proceduralMaterial=asset.proceduralMaterial;
         size_t textureBytes=0;
         for(size_t sourceIndex=0;sourceIndex<asset.model.parts.size();++sourceIndex){
             const auto& source=asset.model.parts[sourceIndex];
-            candidate->parts.emplace_back();auto& p=candidate->parts.back();p.color=source.baseColorFactor;
+            mesh.parts.emplace_back();auto& p=mesh.parts.back();p.color=source.baseColorFactor;
             p.bloomSource=std::find(asset.emissiveParts.begin(),asset.emissiveParts.end(),sourceIndex)!=asset.emissiveParts.end();
             p.emissive=p.bloomSource||sourceIndex==asset.reticlePart;
             std::vector<Vertex> vertices;vertices.reserve(source.mesh.faces.size());
@@ -115,27 +100,101 @@ bool ImportedWeapon::init(const WeaponAsset& asset,std::string& status){
                 glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
             }
         }
+    }
+    std::unique_ptr<Shader> shader,overlay;
+    GLuint fbo=0,color=0,depth=0,overlayVao=0,white=0;int width=0,height=0;
+    ~Impl(){
+        if(white)glDeleteTextures(1,&white);
+        if(fbo)glDeleteFramebuffers(1,&fbo);if(color)glDeleteTextures(1,&color);
+        if(depth)glDeleteRenderbuffers(1,&depth);if(overlayVao)glDeleteVertexArrays(1,&overlayVao);
+    }
+    bool target(int w,int h){
+        if(w<=0||h<=0||w>8192||h>8192)return false;
+        glBindFramebuffer(GL_FRAMEBUFFER,fbo);
+        if(width==w&&height==h)return true;
+        glBindTexture(GL_TEXTURE_2D,color);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color,0);
+        glBindRenderbuffer(GL_RENDERBUFFER,depth);glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,w,h);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return false;
+        width=w;height=h;return true;
+    }
+};
+ImportedWeapon::ImportedWeapon()=default;
+ImportedWeapon::~ImportedWeapon()=default;
+bool ImportedWeapon::init(const WeaponAsset& asset,std::string& status){
+    GlState state;
+    try {
+        auto candidate=std::make_unique<Impl>();
+        candidate->shader=std::make_unique<Shader>("res/shaders/character_imported.vert","res/shaders/character_imported.frag");
+        candidate->overlay=std::make_unique<Shader>("res/shaders/character_overlay.vert","res/shaders/character_overlay.frag");
+        if(!linked(*candidate->shader)||!linked(*candidate->overlay))throw std::runtime_error("imported weapon shader link failed");
+        // Always bind a complete texture, including untextured glove/material
+        // draws: some drivers validate samplers even behind a uniform branch.
+        glGenTextures(1,&candidate->white);glBindTexture(GL_TEXTURE_2D,candidate->white);
+        const unsigned char white[]={255,255,255,255};
+        glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,white);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+        candidate->upload(candidate->models.front(),asset);
         glGenFramebuffers(1,&candidate->fbo);glGenTextures(1,&candidate->color);glGenRenderbuffers(1,&candidate->depth);
         glGenVertexArrays(1,&candidate->overlayVao);
         if(!candidate->target(state.viewport[2],state.viewport[3]))throw std::runtime_error("weapon depth target unavailable");
         impl=std::move(candidate);status="weapon mesh loaded (static GPU cache)";return true;
     }catch(const std::exception& e){status=e.what();return false;}
 }
-bool ImportedWeapon::render(const glm::mat4& root,const glm::mat4& projection){
-    if(!impl)return false;
+void ImportedWeapon::prepare(Loadout variant) {
+    if(!impl || variant==Loadout::Count) return;
+    auto& mesh=impl->models[size_t(variant)];
+    if(!mesh.parts.empty()) return;
+    GlState restore;
+    impl->upload(mesh,buildAscensionEmitter(variant));
+}
+
+bool ImportedWeapon::render(const glm::mat4& root,const glm::mat4& projection,float reticleContrast,
+                            const EmitterPose& pose){
+    if(!impl || pose.variant==Loadout::Count) return false;
+    prepare(pose.variant);
+    impl->current=size_t(pose.variant);
+    const auto& mesh=impl->models[impl->current];
     GlState state;
     if(!impl->target(state.viewport[2],state.viewport[3]))return false;
     glViewport(0,0,impl->width,impl->height);glDisable(GL_SCISSOR_TEST);glDisable(GL_BLEND);glDisable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);glDepthMask(GL_TRUE);glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
     glClearColor(0,0,0,0);glClearDepth(1);glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-    impl->shader->use();impl->shader->setMat4("projection",projection);impl->shader->setMat4("model",root*impl->fit);
+    impl->shader->use();impl->shader->setMat4("projection",projection);impl->shader->setMat4("model",root*mesh.fit);
     impl->shader->setInt("baseTexture",0);
-    impl->shader->setBool("proceduralMaterial",impl->proceduralMaterial);
-    for(const auto& p:impl->parts){
+    impl->shader->setBool("proceduralMaterial",mesh.proceduralMaterial);
+    const float open=pose.variant==Loadout::ScatterCannon
+        ? .017f*pose.recoil-.023f*pose.windup : .008f*pose.recoil-.009f*pose.windup;
+    const float axial=pose.variant==Loadout::RailLance
+        ? .046f*pose.recoil-.075f*pose.windup : .029f*pose.recoil;
+    impl->shader->setVec2("leafMotion",{open,axial});
+    impl->shader->setVec4("energy",{pose.windup,pose.heat,std::max(pose.special,pose.surge),pose.cooldown});
+    for(const auto& p:mesh.parts){
         impl->shader->setVec4("baseColor",p.color);impl->shader->setBool("textured",p.texture!=0);
         impl->shader->setBool("emissive",p.emissive);
         impl->shader->setBool("bloomSource",p.bloomSource);
         glBindTexture(GL_TEXTURE_2D,p.texture?p.texture:impl->white);glBindVertexArray(p.vao);glDrawArrays(GL_TRIANGLES,0,p.count);
+    }
+    if(reticleContrast>0.f && mesh.reticlePart<mesh.parts.size()) {
+        // Reuse the visible disk's depth-tested geometry. Four neighboring
+        // texels give a stable edge even on narrow, wide and low-res views.
+        const auto& disk=mesh.parts[mesh.reticlePart];
+        impl->shader->setVec4("baseColor",{.015f,.035f,.07f,1.f});
+        impl->shader->setBool("textured",false);
+        impl->shader->setBool("emissive",true);
+        impl->shader->setBool("bloomSource",false);
+        glBindVertexArray(disk.vao);
+        constexpr glm::vec2 offsets[]={{-1,0},{1,0},{0,-1},{0,1}};
+        const auto step=2.f*std::clamp(reticleContrast,0.f,1.f)/glm::vec2(impl->width,impl->height);
+        for(auto direction:offsets) {
+            // Positive depth bias leaves every existing core texel untouched.
+            const auto offset=glm::vec3(direction*step,.0001f);
+            impl->shader->setMat4("projection",glm::translate(glm::mat4(1),offset)*projection);
+            glDrawArrays(GL_TRIANGLES,0,disk.count);
+        }
     }
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFbo);glViewport(state.viewport[0],state.viewport[1],state.viewport[2],state.viewport[3]);
     glDisable(GL_DEPTH_TEST);glDepthMask(GL_FALSE);glEnable(GL_BLEND);
@@ -143,10 +202,15 @@ bool ImportedWeapon::render(const glm::mat4& root,const glm::mat4& projection){
     glColorMask(state.colorMask[0],state.colorMask[1],state.colorMask[2],state.colorMask[3]);
     if(state.scissor)glEnable(GL_SCISSOR_TEST);
     impl->overlay->use();impl->overlay->setInt("layer",0);glBindTexture(GL_TEXTURE_2D,impl->color);
-    impl->overlay->setBool("localBloom",impl->localBloom);
+    impl->overlay->setBool("localBloom",mesh.localBloom);
     impl->overlay->setVec2("texelSize",1.0f/impl->width,1.0f/impl->height);
     glBindVertexArray(impl->overlayVao);glDrawArrays(GL_TRIANGLES,0,3);return true;
 }
-glm::vec3 ImportedWeapon::muzzlePosition(const glm::mat4& root)const{return glm::vec3(root*impl->fit*glm::vec4(impl->muzzle,1));}
-glm::vec3 ImportedWeapon::muzzleDirection(const glm::mat4& root)const{return glm::normalize(glm::vec3(root*impl->fit*glm::vec4(0,0,-1,0)));}
+glm::vec3 ImportedWeapon::muzzlePosition(const glm::mat4& root)const {
+    const auto& mesh=impl->models[impl->current];
+    return glm::vec3(root*mesh.fit*glm::vec4(mesh.muzzle,1));
+}
+glm::vec3 ImportedWeapon::muzzleDirection(const glm::mat4& root)const {
+    return glm::normalize(glm::vec3(root*impl->models[impl->current].fit*glm::vec4(0,0,-1,0)));
+}
 }

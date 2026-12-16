@@ -813,3 +813,109 @@ ROLL-CHAIN 由 VECTOR 独占 Player、PlayerConfig，负责加长位移和奔跑
 ROLL-KEEP 由 KINETIC 维护 Camera 与翻滚镜头回归。HOUND-FACE 由 VECTOR 负责猎犬朝向、近身移动及敌人战斗回归。ATLAS 负责复核角色绘制路径、正式地图重现和操作说明。
 
 翻滚现保留起滚时已有的镜头倾角。猎犬等待冲刺时沿同一侧绕行，跨过 6 米边界不会换到反向路线。Crystal 四条无窗口回放各运行 900 帧，单帧转向超过 90° 的次数从 37、410、7、622 全部降到零。另在外圈八个方位各观察 20 秒，每只猎犬均发出 7 至 8 次冲刺预警。
+
+## 本地候选版 · 2026-12-14
+
+本轮由当前 ATLAS 统筹，分项用临时专业 agent，结果交 ATLAS。共享窗口、音频设备、集成构建和最后的基准运行串行安排。进度与验收见 [GAME_PROGRESS.md](../GAME_PROGRESS.md)。
+
+| 任务 | 执行入口与唯一写入范围 | 依赖与交付标准 |
+| --- | --- | --- |
+| RC-ACCEPT | ATLAS · 进度、文档、README、tools/acceptance、tools/release、artifacts 下的候选包与验收数据 | 复现旧版及新版，独立导出、验证包和双场流程，隔离配置与真人评审 |
+| RC-FLOW | VECTOR · include 与 src 下的 engine（map_renderer 除外）、game、player、enemy、Makefile.map 及相关测试 | 集成 HUD/音频接口，正式入口可选场地、暂停、返回、重开、退出，旧地图兼容，包内路径可用 |
+| RC-UI | PRISM · include/hud、src/hud、HUD shader、tests/hud_* | 和 VECTOR 对齐只读数据，准备页、暂停、结局、战斗提示和缩放检查 |
+| RC-SOUND | ECHO · include/audio、src/audio、res/audio、tools/audio、tests/audio_* | 原创声音与混音、选择/移动/危险反馈及切换清理，交付回放实录接口与离线检查 |
+| RC-LIGHT | NEBULA · include 与 src 下的 environment、map_renderer、环境专属 shader 与环境测试 | 按实拍对照调整场景能见度和地标，仅动表现，保护路线和危险提示 |
+| RC-CUES | KINETIC · include/character、src/character、角色专属 shader 和角色测试 | 根据实拍复核形体、动作和提示，保持玩法判定与镜头 |
+| RC-PRESSURE | VECTOR · RC-FLOW 交接后继续独占敌人、导演和相关测试 | 终盘基线峰值 25，外圈 240 秒无伤。保持原回放和 ≥35 验收，比较后期预判和入场方案，保证锁定公平 |
+
+用户随后明确「不需要对horrow orbit进行修改，只处理crystal即可」。前面的双场选图实验在 R1 收束，交付仅包含 Crystal。以下归属取代上表相应范围，禁止修改 Hollow 的场景、玩法、界面或声音。
+
+| 任务 | 唯一写入范围 | 交付要求 |
+| --- | --- | --- |
+| RC-CRYSTAL-UI | PRISM 延续原 HUD 及测试 | 仅无尽 Crystal 使用新界面，不提供双图选择，保持旧地图原界面 |
+| RC-CRYSTAL-FLOW | VECTOR 专项临时入口 crystal_flow · engine（map_renderer 除外）、player、Makefile.map、tests/app_input_test.cpp 及 tests/test_main.cpp | 恢复原普通启动的 Hollow，成品直达 Crystal，聚焦 Crystal 的输入、状态、设备和验收 |
+| RC-PRESSURE | 原 VECTOR 仅 game、enemy 及其测试 | 仅 Crystal 行为迭代 |
+| RC-SOUND | ECHO 继续原有范围 | 恢复原版共享素材与声音行为，新合成与混音仅作用于 Crystal |
+| RC-ACCEPT | ATLAS 保留原范围 | 成品与复测只针对 Crystal，原图做不变性检查 |
+| RC-LIGHT / RC-CUES | NEBULA 和 KINETIC 延续各自范围 | 按实拍仅检查并打磨 Crystal 的场景、怪物和预警表现 |
+| RC-LOAD | VECTOR · crystal_flow 临时接收 enemy_manager.h/.cpp 和 tests/enemy_combat_test.cpp，继续负责 engine | RC-PRESSURE 已收尾。只在显式压力场景中达到样片原始 18 名追逐者负载，普通 Crystal 的 10 只上限不动 |
+| RC-CONTACT | VECTOR · RC-LOAD 后原 vector 重新负责 enemy/ 与 tests/enemy_combat_test.cpp | 复现正前方接触后贴脸消失，保持接触半径和伤害，让敌人停在可见可命中的近距，玩家能走脱 |
+| RC-REPEAT | VECTOR · crystal_flow 仅 engine 与 player 内部及 tests/app_input_test.cpp | 检查同种子输入的冲刺镜头随机流，隔离非 Crystal 行为与游戏外干扰，重生后同输入可重放 |
+| RC-NEAR | VECTOR · 仅原 vector 负责 src/player/weapon.cpp、include/player/weapon.h 和 tests/aim_state_test.cpp，不在 RC-REPEAT 范围 | 修正无尽 Crystal 游戏内第一帧命中遗漏，验证近距与遮挡的帧率一致性，保留原参数和其他地图路径 |
+| RC-PRESSURE 复测 | VECTOR · 原 vector 继续独占 enemy、game 及相关测试 | 保留观察回放与通过条件，复查不同种子终盘密度与正常路线可玩性 |
+| RC-ISOLATE | ATLAS 指派只读复核，零写入 | 检查共用代码对工程默认入口的影响，交 ATLAS |
+| RC-CONTRAST | KINETIC · 初步只在 artifacts/acceptance/rc/aim-contrast 制作隔离样例，工程变更另交接 | 比对无尽 Crystal 瞄准亮晶面时的中心辨识，禁止更改其他场地、手感和 HUD |
+| RC-CONTRAST 接入 | KINETIC · kinetic_contrast 唯一负责 character_presentation.h/.cpp、imported_weapon.h/.cpp 及 src/character/preview 范围；VECTOR · crystal_flow 仅 app.cpp 和 Makefile.map | KINETIC 提供受开镜混合值控制的暗边与检查。VECTOR 从无尽场景传递开关。ATLAS 比较正式、后备、旧图并独立实测 |
+| RC-FLIGHT | VECTOR · 原 vector 独占 enemy 下的飞行逻辑和对应 tests/enemy_combat_test.cpp | 复现 160 秒后悬停接触，验证物体姿势与晶柱碰撞、位移恢复和 12 分钟无尽补充，不改正式回放或判定标准 |
+
+### 2026-12-15 交接
+
+五个专业已交付。ATLAS 汇合 VECTOR 的 Crystal 入口、同种子运行、近身与贴柱处理，PRISM 的无尽生存界面，NEBULA 的晶面和地平线，KINETIC 的敌人姿势、地面提示和开镜对比，ECHO 的专用声库与设备回调。双场选择未进入成品，常规工程默认地图保持原样。RC3 使用唯一的 Crystal 场地。构建、验收进展和后续检查均在 [GAME_PROGRESS.md](../GAME_PROGRESS.md) 与[本地试玩记录](acceptance/crystal-rc.md)。电脑输入、观察模拟及 ATLAS 的系统窗口操作不计入真人评审。
+
+### RC-PACING · 计时复核
+
+RC3 第一、二个 210 秒测量窗口在约 123 秒均出现单帧耗时增加。VECTOR 先只读复查 CPU 决策路径，在 `artifacts/acceptance/rc/pacing-cpu/` 单独做诊断，不修改工程或成品。ATLAS 负责统计、实际设备与是否接入的判断。锁定当前测量、场景和通过条件，不为改善数字改变测试输入。
+
+RC-AUDIO-LONG · ECHO 仅核查第三局回调计数、通知和中断恢复的处理，在 `artifacts/acceptance/rc/pacing-audio/` 做离线分析。ATLAS 专属 `artifacts/acceptance/rc/pacing-gl/` 测量分项时间与设备状态。任何修改成品的决定均另记。
+
+### RC4 · 由 RC3 的两项复现决定
+
+- RC-NAV · VECTOR 原 vector 接收 `src/engine/spatial_world.cpp` 和 `tests/enemy_combat_test.cpp`，以实际猎犬不可到达端点做等价判定。投影、缓存、合法路径和其余地图行为保持不变，先对照再接入。
+- RC-FOCUS · VECTOR 临时 crystal_flow 仅 `src/engine/app.cpp` 与 `tests/app_input_test.cpp`，负责修正无尽 Crystal 测量脚本在窗口仍失焦时擅自恢复模拟的问题。实玩焦点规则、采样帧、旧图和门槛都不变。
+- ATLAS 接收整包复核、计时、测试数据、`tools/acceptance/` 和文档，复查失焦与声音、峰值及 RC3 回放等价。未给专业分配的代码一律沿用。
+
+## 2026-12-15 · Crystal Ascension
+
+用户在基础修复后授权进入新玩法实验。决策见 [当前进度](../GAME_PROGRESS.md) 的 A01–A06。仍然只有 Crystal，保留纯无尽模式。以下表格替代上一轮文件归属。每项由 ATLAS 验收。所有专业先建小而稳定的接口，直接通知其余依赖方。各自在私有构建目录做 CPU 验证，ATLAS 串行处理实际窗口、设备和公共构建。
+
+| 编号 | 唯一写入者和文件 | 依赖与交付 |
+| --- | --- | --- |
+| ASC-ENEMY | VECTOR · vector，include/enemy、src/enemy、include/game/gameplay_types.h、include 与 src 下的 game/encounter_director、game/run_stats、tests/enemy_combat_test.cpp、tests/encounter_director_test.cpp | 只在新模式启用三种敌人与预警。向 ASC-POWER 提供精确命中、击退和可达性接口，向 ASC-FLOW 提供开关、事件、状态和归因 |
+| ASC-POWER | VECTOR · powers，include/player/weapon.h、src/player/weapon.cpp、新增的 include 和 src 下的 game/ascension*、game/augment*、game/reward*、game/effect*、player/ascension*、res/gameplay/crystal*、tests/ascension*、tests/augment* 或 tests/reward* | 纯逻辑构筑、三种打法、碎片与能力、选择和模拟。与 ASC-ENEMY 对齐命中，与 ASC-FLOW 对齐接线与表现事件 |
+| ASC-FLOW | VECTOR · crystal_flow，include/engine 与 src/engine 的 app*、main.cpp、input_buffer.h、include 与 src 下的 player/player、Makefile.map、tests/app_input_test.cpp 和 tests/test_main.cpp | 统一接入、模式及状态机、输入、全量重置、新验收路线及日志。与 ASC-POWER、ASC-ENEMY 对齐接口，和美术与音频阶段逐步接线 |
+| ASC-UI | PRISM，include/hud、src/hud、tests/hud_* 和 HUD 专有 shader | 接收只读状态与统一命中矩形，交付开局、三选一、战斗、暂停和结算 |
+| ASC-ART | KINETIC，include/character、src/character、角色相关预览、独有 shader | 敌人、地面伤害和落点预警、模型轮廓、动作、第一人称差异、攻击特效与实际判定对齐 |
+| ASC-AUDIO | ECHO，include/audio、src/audio、res/audio、tools/audio、tests/audio_* | 对应事件只读，检查合成与压力混音，原音库兼容 |
+| ASC-WORLD | NEBULA，include/environment、src/environment、环境专有 shader 和 engine 下的 map_renderer | 可拾取碎片与回收特效、Eclipse 作用范围、保护环境识别，不在 shader 中计算玩法 |
+| ASC-REVIEW | ATLAS 负责 docs、README、GAME_PROGRESS、tools/acceptance、tools/release 和 artifacts 下验收证据 | 对照种子、截图、实际录音、测试、版本包和交付 |
+| ASC-INPUT | VECTOR · asc_input，仅 artifacts/acceptance/ascension/inputs/ 下的隔离测试 | 只读现有流程，用受限转向与反应延迟对比无保护开局，交 ATLAS。不能把合成输入当作人测 |
+| ASC-CHECK | VECTOR · asc_check，仅 artifacts/acceptance/ascension/checks/ 下的隔离测试 | 复核长局事件上限、异常设置与暂停状态的边界，给出可复现缺陷，由原归属修复 |
+| ASC-CLOCK | VECTOR · vector，include/game/run_stats.h、src/game/run_stats.cpp、tests/run_stats_test.cpp。ASC-FLOW 交回后仅本轮由 vector 在 src/engine/app.cpp 的 resetRuntimeState 中接入计时开关 | Crystal 两种规则长局计时，普通入口、暂停、换局、换房。保留其他场地行为，回传 ATLAS |
+| ASC-PRESSURE | VECTOR · asc_check，仅 artifacts/acceptance/ascension/pressure/ 下的隔离测试 | 以当前时钟复跑 ENDLESS 的 135 组种子和两次 720 秒压力观察，保持旧测量方法，发回 ATLAS 与成品复核 |
+| ASC-GROUND | VECTOR · vector，include/enemy、src/enemy、tests/enemy_combat_test.cpp，必要时 include/engine/spatial_world.h 与 src/engine/spatial_world.cpp | 复现 42 号种子在 490.867 秒猎犬脚下沉的原因，仅修 Crystal，增加局部回归。独占 artifacts/acceptance/ascension/ground 诊断输出，和 ASC-PRESSURE 对齐复验交回 ATLAS |
+| ASC-PRESSURE-2 | VECTOR · asc_check，仅 artifacts/acceptance/ascension/pressure2/ | 同门槛复验 ASC-GROUND 修复的 ENDLESS，保留旧失败样本。补独立位置检查和复现信息，数据向 ATLAS 交接 |
+| ASC-HARRIER | VECTOR · hover，src/enemy/ascension_enemy.cpp 及 ASC-GROUND 归还的 tests/enemy_combat_test.cpp，独占 artifacts/acceptance/ascension/hover | 查证种子 42 的袭扰者 386 接近晶面时代理形体是否被卡住，必要时修复停留和穿模，永久回归，回传 ATLAS |
+| ASC-GROUND-NAV | VECTOR · vector，ASC-HARRIER 已归还的 tests/enemy_combat_test.cpp，诊断归 ground/ | 把低矮晶面附近猎犬的退离和恢复追击纳入永久回归，保留飞行回归，向 ATLAS 交付 |
+| ASC-RAY-CPU | VECTOR · vector，先在 artifacts/acceptance/ascension/ray-time/ 独立复演，确认收益后在 src/enemy/crystal_enemy.cpp、必要时 include/engine/spatial_world.h、src/engine/spatial_world.cpp、tests/enemy_combat_test.cpp 集成 | 多只帷膜鳐同时尝试入场造成的长帧。限 Crystal，不能漏碰撞、改伤害和警示。比较种子 42 八分钟游戏事件及耗时，交 ATLAS |
+| ASC-PRESSURE-3 | VECTOR · asc_check，仅 artifacts/acceptance/ascension/pressure3/ | 使用寻路、飞行和布尔检查均已冻结的源码，复跑 135 组、两次 720 秒，监控位置和停滞。与同一硬件成品复核，回传 ATLAS |
+| ASC-VIEW | VECTOR · asc_check，仅 artifacts/acceptance/ascension/sight/ | 对照 RC4 的视锥和遮挡复原，核实 RC7 两局终盘在晶柱附近等待最久的帷膜鳐是否可见、恢复后能否被攻击。向 ATLAS 交付 |
+| ASC-RAY-TURN | VECTOR · vector，先只做 artifacts/acceptance/ascension/ray-turn/ 内的测试 | 仅对 Crystal 的帷膜鳐试验翼展受阻后的短距离退离，比较原始个体、两条长局、终盘压力与事件。交 ATLAS 评估后决定是否采用 |
+| ASC-POINTER | ATLAS · 仅 artifacts/acceptance/ascension/review/pointer/ | RC7 中普通桌面定点按下未命中。核对窗口点击位置、GLFW 采样与卡面索引，确定是输入工具的局限还是需要修复产品。 |
+| ASC-RAY-CLEAR | VECTOR · vector，src/enemy/crystal_enemy.cpp、tests/enemy_combat_test.cpp，独占 ray-turn/ | 采纳退离时保持安全朝向的 J 方案。合入 Crystal 的脱困和永久测试，比对已复演方案并回传 ATLAS。 |
+| ASC-PRESSURE-4 | VECTOR · asc_check，仅 artifacts/acceptance/ascension/pressure4/ | 用 ASC-RAY-CLEAR 合入后的源码复跑 ENDLESS 全套，对照 135 个种子和两次 720 秒，核查可见受阻与穿模并向 ATLAS 交付。 |
+| ASC-CLICK | VECTOR · vector，src/engine/app_input.cpp、include/engine/app.h、Makefile.map、tests/app_input_test.cpp，私有输出 artifacts/acceptance/ascension/click/ | macOS 只在当前窗口点按准备或强化卡片时优先使用按下事件本身的窗口内位置，普通悬停/战斗与回放不动。交 ATLAS 复跑成品。 |
+| ASC-AUDIO-PAN | ECHO · echo_pan，仅 artifacts/acceptance/ascension/pan8/ | 读档 RC8 在锚点起势与锁定的方位。复原蓄力路线 174.38、194.11 秒附近，说明声音事件与实际声道差异，交 ATLAS。不得修改产品、占用窗口或音频设备。 |
+| ASC-TIMING-CHECK | VECTOR · vector，只读既有 App、测试和本地验收记录 | 复核前台与离屏帧时间的覆盖范围、计时和录音的对齐条件，给 ATLAS 建议。不接管设备，不改产品。 |
+| ASC-HIDDEN-TRIAL | VECTOR · vector，限 artifacts/acceptance/ascension/hidden-trial/ 的隔离副本 | 验证非交互式 Crystal 验收可使用隐藏 GLFW 窗口，保留全画幅、实际音频、重开与计时检查，隔离跨局写盘耗时。普通游戏、Map 和当前成品不变，仅交付候选差异与独立测试命令，ATLAS 独占图形和音频测试。 |
+| ASC-HIDDEN | VECTOR · vector，include/engine/app_options.h、src/engine/main.cpp、src/engine/app_options.cpp、src/engine/app.cpp、tests/app_input_test.cpp。ATLAS 独占 tools/acceptance/{run_local,check_evidence}.py、构建和设备 | 将隔离试验通过的非交互式计时入口接入 Crystal。默认游戏与前台验收不使用此路径，桌面测试和后台计时分别报告。 |
+
+## 2026-12-17 Crystal · ASCENSION 空间压迫与裂脊巨物
+
+用户两轮试玩后反馈大量敌人行为仍是直追。本轮优先调整实际决策和巨物过场与战斗的关联，保留普通流程的适量测试。以下为有界临时派单，均在现有工作树上增量完成，向当前 ATLAS 交付，不触碰 Hollow Orbit。
+
+| 任务 | 唯一执行入口及文件 | 依赖和验收 |
+| --- | --- | --- |
+| RIFT-ATLAS | ATLAS，团队索引、GAME_PROGRESS.md、README 中英文、晶体设计和验收文档、tools/acceptance、tools/release 及 artifacts/acceptance/rift10 和新包 | 核对方向、记录基线、设计玩法反例、实机观察、协调修订和本地交付。图形与打包由 ATLAS 统一执行。 |
+| RIFT-RESEARCH | 临时 dd_research，仅 docs/devil-daggers-pressure-research.md | 从第一方资料调研异质行为与组合威胁，交叉核对社区来源，记录可迁移的玩法原则与局限，交 ATLAS。 |
+| RIFT-BREACH | VECTOR · rift_flow，include 与 src 下 engine/app*、game 下新 rift* 与 ascension*、gameplay_types.h、game/run_stats、必要的 player/weapon、Makefile.map、tests/rift* 及专属适配测试 | 负责新巨型生物的穿越模型、预警、低位断浪与反制、音画和归因的 App 接入、受控采集。统一向 KINETIC、ECHO 和 ATLAS 发接口，锁定后可躲避、正常模式可见、停表重开清零。 |
+| RIFT-CREATURE | KINETIC · rift_art，include/character、src/character 与角色专有 tests/riftspine_art* | 使用 VECTOR 只读姿态，将原创巨型脊骨生物、地面破口、波前与安全缺口绑定实际判定。交 ATLAS 实机看形体、起势、下潜与反制。 |
+| RIFT-TACTICS | VECTOR · rift_ai，include/enemy、src/enemy、game/encounter_director、tests/enemy_combat_test.cpp、tests/encounter_director_test.cpp、tests/pressure_roles* | 改 ASCENSION 普通敌人选路、目标承诺与分工，比较同一玩家轨迹下的追击与侧截，维持避障和反制。接力运行。 |
+| RIFT-SONG | ECHO · rift_sound，include/audio、src/audio、res/audio、tools/audio、tests/audio* | 依据 RIFT-BREACH 语义同步合成原创方位提示和波前、碎裂反馈，交 ATLAS 与 VECTOR。接力运行。 |
+| RIFT-CUES | PRISM · rift_cues，include/hud、src/hud、tests/hud* | 按已确认的威胁与操作，接入简洁的局内提示与死亡归因，保持其余布局。交 ATLAS 验收。接力运行。 |
+| RIFT-HOOK | VECTOR · rift_flow，player/ascension_weapon.cpp 及其头文件、tests/test_main.cpp、tests/app_input_test.cpp | 只在实际命中路径上加入可破坏晶核，受控回放接到原有启动参数和 CPU 验证。 |
+| RIFT-HELP | VECTOR · rift_flow，src/engine/main.cpp | 把三条新增验收路线列入命令行帮助，与实际支持的启动参数一致。 |
+| RIFT-WALK | VECTOR · rift_flow 接续，沿用 RIFT-BREACH 和 RIFT-HOOK 文件 | 首轮选址应对冲向晶柱导致的画外攻击，补 HUD 脚底高度，修正三条普通输入回放未打中正在侧截的敌人。验证跑动开场、贴塔转身、站定跳跃和击破，交 ATLAS。 |
+| RIFT-CUE-TIMING | VECTOR · rift_flow 负责 game/riftspine 与 tests/riftspine_test.cpp，PRISM · rift_cues 负责原 HUD 文件，ECHO · rift_sound 负责原音频文件 | 对照中发现同向退跑会提前起跳，双方只读共用相对速度。保持波、缺口、判定、伤害和锁线不变。交 ATLAS 对照起跳回放。 |
+| RIFT-CLOSE | VECTOR · rift_flow 负责 game/riftspine 与 tests/riftspine_test.cpp，PRISM · rift_cues 负责原 HUD 文件，ECHO · rift_sound 负责原音频文件 | 处理迎面跑到破口时启动至接触不足 0.3 秒的情况，眼睛提示给紧急起跳让位。共享到达估算和既有遮挡规则，实机及路线对照由 ATLAS 执行。 |
+
+本轮 RIFT 派单已全部交回，文件占用解除。ATLAS 从解压后的 RC10 核实了三种第一人称反制、分路战斗、两种规则切换、实际音频输出、重开与短时压力。交付和待真人确认项见[候选版验收](acceptance/crystal-rc.md)与[当前恢复点](../GAME_PROGRESS.md#最近恢复点)。

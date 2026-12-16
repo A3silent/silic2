@@ -18,9 +18,17 @@ void runAudioTests();
 void runHudViewModelTests();
 void runPlayerDamageTests();
 void runPlayerRollTests();
+void runAppInputTests();
+void runAscensionTests();
+void runRiftspineTests();
+void runRiftspineArtTests();
 
 int main() {
     try {
+        runAppInputTests();
+        runAscensionTests();
+        runRiftspineTests();
+        runRiftspineArtTests();
         runCameraLeanTests();
         runSpatialWorldTests();
         runExplorationTests();

@@ -9,8 +9,14 @@ enum class EnemyType : uint8_t {
     Chaser,
     Sentry,
     ForkHound, VeilRay, HangingCenser,
+    Spawner, Anchor, Harrier, Hatchling,
     Count
 };
+
+constexpr bool isAscensionEnemy(EnemyType type) {
+    return type==EnemyType::Spawner || type==EnemyType::Anchor ||
+           type==EnemyType::Harrier || type==EnemyType::Hatchling;
+}
 
 enum class AttackPhase : uint8_t { Idle, Approach, Windup, Attack, Recovery, Interrupted };
 
@@ -21,8 +27,21 @@ enum class DamageSource : uint8_t {
     SelfDamage,
     Unknown,
     HoundDash, RaySweep, CenserBurst,
+    AnchorPulse, HarrierDive, HatchlingBite,
+    RiftspineWake,
     Count
 };
+
+constexpr DamageSource damageSourceForStrike(EnemyType type) {
+    switch (type) {
+        case EnemyType::ForkHound: return DamageSource::HoundDash;
+        case EnemyType::VeilRay: return DamageSource::RaySweep;
+        case EnemyType::Anchor: return DamageSource::AnchorPulse;
+        case EnemyType::Harrier: return DamageSource::HarrierDive;
+        case EnemyType::Hatchling: return DamageSource::HatchlingBite;
+        default: return DamageSource::Unknown;
+    }
+}
 
 enum class RoomResult : uint8_t {
     Cleared,

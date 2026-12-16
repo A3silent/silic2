@@ -2,6 +2,38 @@
 
 A pixel art style first-person shooter game built with OpenGL, featuring Doom-style fast-paced combat and retro 3D visual effects.
 
+## Crystal · local macOS playtest
+
+Double-click **Silic2 Crystal.app**. Crystal opens in **Ascension**. Choose
+**1** for sustained fire, **2** for close-range spread or **3** to charge a
+piercing shot. Press **Enter** to start. Move past the blue spire, sidestep
+orange warnings and collect the shards that enemies drop. Use **F** for your
+special ability. Sprint and slide to reach more shards before they fade.
+
+Watch for the **Riftspine** as the ground splits. Its ribs pass overhead.
+Jump the orange wake with **Space**, steer through its gap, or shatter the
+orange core before the wave launches. When the pack splits, try doubling back
+after the flanker commits to crossing your path.
+
+When an upgrade is ready, **E** pauses combat to show three choices. Click
+a card or press **1–3** to take it. **R** redraws the whole hand once per run.
+**Esc** keeps the current hand for later. All upgrades reset on death.
+The opening menu also offers **Tab** for the original **Endless** rules.
+Both modes escalate every 45 seconds and enter Overrun at 3:00. Stay alive
+as long as you can. After death, **R** retries the seed and **N** starts a new one.
+
+In Crystal, Escape pauses or resumes. M on pause ends the run and returns to
+the title. M on results also returns there. Escape on the title quits.
+The app stores lens settings and run logs in
+`~/Library/Application Support/Silic2/`. Loading the same seed restarts the
+encounter with the same initial conditions. There is no mid-run save.
+
+The repository's default map is unchanged. To start Crystal from source, run
+`make -f Makefile.map BUILD=release -j4` and then
+`./silic2-release res/maps/starry_crystal_arena.json --seed 42`.
+Imported assets must be present locally. See the [Crystal build and checks](docs/acceptance/crystal-rc.md)
+and [Ascension balance data](res/gameplay/crystal_ascension.json).
+
 ## Current Sample: Hollow Orbit
 
 The default map is a 36×36 space-horror arena inside a decaying orbital structure.
@@ -10,20 +42,23 @@ dark atmosphere. Move fast, aim manually, survive
 90 seconds of scheduled Chaser/Sentry arrivals, then clear the survivors. At 45
 seconds the sky and ossified structures transform over four seconds. The sample includes one
 primary weapon, first-person presentation, directional sound, an English bitmap HUD,
-pause/results and same-seed restart. Weapon abilities and progression are later work.
+pause/results and same-seed restart.
+
 The **Forest Crystal Arena** is an open slate clearing about 200m across.
 A blue, cloud-veiled eye trembles beside its 140m crystal spire.
 Its survival clock runs until the player dies. Reinforcements accelerate every
 45 seconds. At most ten Chasers can be alive. Their reinforcements thin out
-from 1:30 as Fork Hounds, Veil Rays and Hanging Censers take over. From 3:00
-onward, fresh waves contain only those three enemies and Sentries. The prior megastructure
+from 1:30 as Fork Hounds, Veil Rays and Hanging Censers take over. Chaser
+reinforcements stop at 3:00. Ascension also introduces Spawners and their
+Hatchlings, Anchors that lock a location and Harriers that dive. The prior megastructure
 map remains available as `res/maps/crystal_megastructure_arena.json`. See the
 [forest plan](plan/forest-crystal-arena.md) and [encounter and playtest guide](docs/crystal-enemy-expansion.md).
-Both maps share the procedural black/red **Crimson Carapace** rifle, with continuous
-glowing channels and an open red-dot sight. Hold the right mouse button to aim.
+Crystal uses the procedural **Crimson Carapace** with ice-blue energy channels,
+tracers and an open sight. Hold the right mouse button to aim.
 The first-person view curves at the edges and straightens as you aim down sights.
 The current sight is 35% wider than the previous reduced version, with unchanged
-height and centered dot. See [weapon details](docs/procedural-crimson-rifle.md).
+height and centered dot. In endless Crystal, a narrow dark outline keeps the
+blue dot legible against the spire when aiming. See [weapon details](docs/procedural-crimson-rifle.md).
 
 Launch from the repository root so shader, map and sound paths resolve. Default seed
 is **42**, default VSync is on, and rendering uses a 640×400 scene with a native
@@ -39,7 +74,7 @@ checks and outstanding human playtests are tracked in
 - **Retro Pixel Aesthetics** - Low-resolution rendering creates authentic 90s FPS atmosphere
 - **Fast-Paced Combat** - Doom-style fluid movement and intense battles
 - **Companion Map Editor** - `tools/map_editor` shares the game's map data module; see [upgrade details](docs/map-editor-upgrade.md).
-- **Primary Weapon** - Procedural black/red rifle, glowing channels and right-button red-dot aiming
+- **Primary Weapon** - Procedural rifle, glowing channels and right-button aiming
 
 ### 🔧 Technical Features
 - **OpenGL 3.3 Core Profile** - Modern graphics API achieving retro visual effects
@@ -152,25 +187,32 @@ a header rebuilds only the source files that include it.
 
 ### Basic Controls
 - **Enter** - Begin from READY; instructions do not consume combat time
+- **Tab** - Switch between Ascension and Endless at the Crystal title
+- **1 / 2 / 3 or left click** - Choose a loadout or a card in Ascension
+- **F** - Spend charge on the equipped special in Ascension
+- **E** - Open an earned draft in combat. **R** redraws once per run. **Esc** keeps the hand
+- **N** - Change the seed at the Crystal title or start fresh after the result lock
 - **WASD** - Character movement
 - **Mouse** - Camera view control
 - **Left Mouse Button** - Fire weapon
-- **Right Mouse Button (hold)** - Aim through the red-dot sight
+- **Right Mouse Button (hold)** - Aim through the open sight
 - **V** - Toggle the fisheye for both hip fire and aiming down sights
 - **[ / ]** - Decrease / increase hip-fire distortion by 0.05
 - **Space** - Jump
 - **Shift** - Toggle sprint
 - **Ctrl** - Crouch / slide
 - **C** - Dodge roll up to 5.4 m in 0.32 seconds, with one second between starts. Use WASD to choose the direction, or tap C alone to roll forward. Hold a movement direction through the finish to come out sprinting. Tap Space in the final 0.10 seconds to jump as the roll ends.
-- **Escape** - Pause/resume
+- **Escape** - Pause/resume, or quit from Crystal's title
+- **M** - Return to the title from Crystal's pause or results screen
 - **R or Left Mouse Button** - Restart one second after death or room clear
-- **G** - Toggle god mode (free flight + noclip)
+- **G** - Legacy development control, disabled in endless Crystal
 
 Tune the lens while playing or paused. Hip-fire strength ranges from `0.00` to `1.50`
 and starts at `0.33`. The pause screen shows the saved value. With the lens on,
 fully aiming down sights uses `0.08`.
 
-Local settings live in `generalconfig.local.json` in the project root. You can
+Local settings live in `generalconfig.local.json` in the project root for command-line builds
+or in the app's Application Support directory for packaged builds. You can
 edit the `fisheye` section before launching the game.
 
 ```json
@@ -288,7 +330,9 @@ Screenshots are available in `res/screenshots/` directory for reference.
 
 ## License
 
-This project is licensed under the MIT License - see [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. This checkout has no top-level
+`LICENSE` file. The local Crystal build includes separate
+[asset credits and third-party notices](tools/release/credits.md).
 
 ## Acknowledgments
 

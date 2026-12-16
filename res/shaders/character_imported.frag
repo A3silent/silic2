@@ -9,6 +9,7 @@ uniform vec4 baseColor;
 uniform bool emissive;
 uniform bool bloomSource;
 uniform bool proceduralMaterial;
+uniform vec4 energy; // windup, heat, surge, remaining special cooldown
 out vec4 FragColor;
 void main(){
     vec3 albedo=baseColor.rgb*(textured?texture(baseTexture,texcoord).rgb:vec3(1));
@@ -27,6 +28,17 @@ void main(){
         float dorsal=exp(-abs(localPosition.y-.05)*35.0)*exp(-abs(localPosition.x)*45.0);
         lit=albedo*(.48+.72*diffuse)+vec3(.28,.42,.55)*spec*.55+vec3(.035,.07,.10)*rim;
         lit+=vec3(.035,.14,.22)*(chamber*.9+dorsal*.65);
+    }
+    if(proceduralMaterial && bloomSource && texcoord.y>.5) {
+        // The light front travels toward the tips. Keep orange exclusive to
+        // enemy tells: overheated veins turn rose, charged veins turn white.
+        float along=clamp((.33-localPosition.z)/1.14,0.,1.);
+        float front=smoothstep(0.,.14,energy.x-along*.85);
+        float cool=energy.w*smoothstep(.04,.21,localPosition.z);
+        albedo*=1.-cool*.58;
+        albedo=mix(albedo,vec3(.78,.98,1.),front*.96);
+        albedo=mix(albedo,vec3(.74,.54,1.),energy.z*.92);
+        albedo=mix(albedo,vec3(1.,.135,.35),energy.y*.93);
     }
     // Private target protocol: 0 = empty, .5 = opaque, 1 = opaque glow source.
     // The compositor reconstructs coverage; the reticle never enters bloom.

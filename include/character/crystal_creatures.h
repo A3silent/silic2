@@ -7,7 +7,12 @@
 
 namespace silic2 {
 struct CharacterView;
+struct RiftspineRig;
 class Shader;
+
+// Mirrors the midpoint crossings in Enemy::updateStrike. Ground warnings and
+// wing lights must retire together, even across a long frame.
+int pendingSweepSection(float attackProgress);
 
 // Each species is one immutable vertex stream. One palette of rigid transforms
 // articulates all its pieces in a single draw per animal.
@@ -17,14 +22,15 @@ public:
     ~CrystalCreatures();
     bool init();
     void draw(const glm::mat4& view, const glm::mat4& projection,
-              const std::vector<CharacterView>& characters, float time);
+              const std::vector<CharacterView>& characters, float time,
+              const RiftspineRig* rift=nullptr);
 private:
     struct Range { int first = 0, count = 0; };
     struct MinionInstance {
         glm::vec4 feetAndSinYaw, pose;
         float hit;
     };
-    std::array<Range, 5> ranges{};
+    std::array<Range, 10> ranges{};
     std::array<std::vector<MinionInstance>, 2> minions;
     std::unique_ptr<Shader> shader;
     std::unique_ptr<Shader> minionShader;

@@ -5,7 +5,7 @@ import json
 import math
 import struct
 import wave
-from generate import DURATIONS, OUT, VERSION, RATE, synth
+from generate import DURATIONS, LOOPS, OUT, VERSION, RATE, synth
 
 manifest = json.loads((OUT/'manifest.json').read_text())
 assert manifest['content_version'] == VERSION
@@ -24,11 +24,14 @@ for seed, ((name, seconds), clip) in enumerate(zip(DURATIONS.items(), manifest['
     peak = max(map(abs,pcm))/32768
     rms = math.sqrt(sum(s*s for s in pcm)/len(pcm))/32768
     assert abs(peak-clip['peak']) < 1e-8 and abs(rms-clip['rms']) < 1e-8
-    assert peak < .95 and abs(sum(pcm)/len(pcm)/32768) < .002
+    assert .01 < rms and peak < .95 and abs(sum(pcm)/len(pcm)/32768) < .002
+    assert clip['loop'] == (name in LOOPS)
     if clip['loop']:
         step = abs(pcm[0]-pcm[-1])
         slope_error = abs((pcm[0]-pcm[-1])-(pcm[1]-pcm[0]))
         assert step == clip['boundary_step_lsb'] and slope_error == clip['boundary_slope_error_lsb']
         assert step <= clip['max_adjacent_step_lsb'] and slope_error <= 8
         print(f'{name}: loop boundary step {step} LSB; slope error {slope_error} LSB')
+    else:
+        assert pcm[0] == 0 and abs(pcm[-1]) <= 8, f'{name}: attack/tail edge'
 print(f'PASS: {len(DURATIONS)} PCM/hash/format/duration/peak/RMS/DC checks and fresh deterministic synthesis; no device opened.')

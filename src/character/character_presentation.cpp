@@ -1,6 +1,9 @@
 #include "character/character_presentation.h"
 #include "character/crystal_creatures.h"
+#include "riftspine_cues.h"
 #include "enemy/crystal_combat.h"
+#include "enemy/enemy.h"
+#include "game/ascension.h"
 #include "engine/shader.h"
 #include "character/imported_weapon.h"
 #include "character/procedural_rifle.h"
@@ -86,8 +89,72 @@ void CharacterPresentation::reset() {
     time = stepPhase = recoil = muzzle = slideBlend = slideTimer = 0.0f;
     nextShard = 0;
     playerState = FirstPersonView{};
+    asc = AscensionArt{};
     shards.fill(Shard{});
     vertices.clear();
+}
+
+void CharacterPresentation::setAscension(const AscensionView* state) {
+    asc.rift=nullptr;
+    if (!state) {
+        if (asc.enabled) asc=AscensionArt{};
+        return;
+    }
+    asc.enabled=true;
+    asc.loadout=state->loadout;
+    asc.heat=saturate(state->heat);
+    asc.windup=saturate(state->windup);
+    asc.overheated=state->overheated;
+    asc.cold=state->coldReady;
+    const float cooldown=state->rules ? state->rules->emitter(state->loadout).special.cooldown : 0;
+    asc.cooldown=cooldown>0?saturate(state->specialCooldown/cooldown):0;
+    asc.marked.clear();
+    for(const auto& mark:state->marks)
+        if(mark.ttl>0) asc.marked.push_back(mark.enemyId);
+}
+
+void CharacterPresentation::setRiftspine(const RiftspineView* state) {
+    asc.rift=asc.enabled && state && state->active?state:nullptr;
+}
+
+void CharacterPresentation::addPulse(PulseKind kind,glm::vec3 pos,glm::vec3 dir,float radius,float duration) {
+    asc.pulses[asc.nextPulse]={kind,pos,dir,radius,duration,0};
+    asc.nextPulse=(asc.nextPulse+1)%asc.pulses.size();
+}
+
+void CharacterPresentation::emitAscension(const AscensionCue& cue) {
+    using Kind=AscensionCueKind;
+    switch(cue.kind) {
+        case Kind::Bounce: addPulse(PulseKind::Bounce,cue.position,cue.direction,1.f,.16f); break;
+        case Kind::Split: addPulse(PulseKind::Split,cue.position,cue.direction,1.65f,.18f); break;
+        case Kind::Shock: addPulse(PulseKind::Shock,cue.position,{},cue.value,.23f); break;
+        case Kind::Pull: addPulse(PulseKind::Pull,cue.position,{},cue.value,.32f); break;
+        case Kind::Mark: addPulse(PulseKind::Mark,cue.position,{},.52f,.20f); break;
+        case Kind::AirJump: addPulse(PulseKind::AirJump,cue.position,{},1.1f,.22f); asc.surge=1; break;
+        case Kind::Special: asc.special=1; break;
+        case Kind::Cold:
+        case Kind::Last:
+        case Kind::Reload:
+        case Kind::Heal: asc.surge=1; break;
+        default: break;
+    }
+}
+
+void CharacterPresentation::emitAscensionAction(const EnemyAction& action) {
+    if(!isAscensionEnemy(action.type)) return;
+    using Kind=EnemyAction::Kind;
+    if(action.kind==Kind::Interrupt) {
+        const auto core=action.type==EnemyType::Spawner
+            ? action.position+glm::vec3(0,crystalCombat::SpawnerCore.y-crystalCombat::SpawnerSize.y*.5f,0)
+              +action.direction*crystalCombat::SpawnerCore.z : action.position;
+        addPulse(PulseKind::Break,core,action.direction,.85f,.28f);
+    } else if(action.kind==Kind::Hatch) {
+        addPulse(PulseKind::Hatch,action.position,{},.52f,.29f);
+    } else if(action.kind==Kind::Release && action.type==EnemyType::Anchor) {
+        addPulse(PulseKind::Pulse,action.target,{},crystalCombat::AnchorRadius,.19f);
+    } else if(action.kind==Kind::Release && action.type==EnemyType::Hatchling) {
+        addPulse(PulseKind::Bite,action.target,action.direction,crystalCombat::HatchlingRadius,.13f);
+    }
 }
 
 void CharacterPresentation::addShard(const glm::vec3& position, const glm::vec3& velocity,
@@ -124,6 +191,9 @@ void CharacterPresentation::update(float dt, const FirstPersonView& player) {
     playerState = player;
     if (!std::isfinite(dt) || dt <= 0.0f) return;
     time += dt;
+    asc.special=std::max(0.f,asc.special-dt*3.8f);
+    asc.surge=std::max(0.f,asc.surge-dt*5.f);
+    for(auto& p:asc.pulses) if(p.age<p.duration) p.age+=dt;
     const float speed = std::max(0.0f, player.speed);
     if (player.grounded) stepPhase += speed * dt * 1.8f;
     recoil *= std::exp(-24.0f * dt);
@@ -146,7 +216,9 @@ void CharacterPresentation::update(float dt, const FirstPersonView& player) {
 }
 
 size_t CharacterPresentation::activeEffectCount() const {
-    return static_cast<size_t>(std::count_if(shards.begin(), shards.end(),
+    const auto pulses=std::count_if(asc.pulses.begin(),asc.pulses.end(),
+        [](const Pulse& p){return p.age<p.duration;});
+    return static_cast<size_t>(pulses+std::count_if(shards.begin(), shards.end(),
         [](const Shard& shard) { return shard.age < shard.duration; }));
 }
 
@@ -310,20 +382,46 @@ void CharacterPresentation::addCharacter(const CharacterView& c) {
     }
 }
 
+#include "ascension_effects.inl"
+
 void CharacterPresentation::renderWorld(const glm::mat4& view, const glm::mat4& projection,
                                         const std::vector<CharacterView>& characters) {
     if (!shader) return;
+    // READY renders the world, but no first-person model. Prime only the
+    // selected variant there, before combat. No GL work in setAscension().
+    if(asc.enabled && importedWeapon) importedWeapon->prepare(asc.loadout);
     vertices.clear();
     for (const auto& character : characters) {
         if (crystalCombat::isCrystalEnemy(character.type)) crystalGroundCues(character);
+        else if (isAscensionEnemy(character.type)) ascensionGroundCues(character);
         else if (!character.crystalMinion) addCharacter(character);
+        if(asc.enabled && std::find(asc.marked.begin(),asc.marked.end(),character.enemyId)!=asc.marked.end())
+            drawMark(character);
     }
-    if (creatures) creatures->draw(view,projection,characters,time);
+    if(asc.rift) {
+        const glm::vec3 eye=glm::vec3(glm::inverse(view)[3]);
+        const RiftspineRig rig(*asc.rift,eye);
+        if(creatures) creatures->draw(view,projection,characters,time,&rig);
+        RiftspineCues{*asc.rift,rig,eye,
+            [this](Point a,Point b,Point c,Point tint,float light) {
+                triangle(a,b,c,tint,light);
+            }}.draw();
+    } else if(creatures) creatures->draw(view,projection,characters,time);
+    if(asc.enabled) for(const auto& p:asc.pulses) if(p.age<p.duration) drawPulse(p);
     for (const auto& shard : shards) {
         if (shard.age >= shard.duration) continue;
         const float t = shard.age;
         const float size = shard.size * (1.0f - t / shard.duration);
         const glm::vec3 position = shard.origin + shard.velocity * t + glm::vec3(0, -2.0f*t*t, 0);
+        if(asc.enabled && shard.duration>.4f) {
+            const auto out=directionOr(shard.velocity,Rise);
+            const auto side=directionOr(glm::cross(out,Rise),{1,0,0});
+            const auto face=glm::cross(side,out);
+            const auto edge=position+size*(std::sin(16*t)*face+std::cos(16*t)*side);
+            triangle(position-out*size,edge,position+out*size,Hit,.4f);
+            triangle(position-out*size,position-face*size,position+out*size,VoidLight,.45f);
+            continue;
+        }
         // Flat dry flakes and dirt; no glowing diamond silhouettes.
         box(part(glm::mat4(1), position, {size,size*.23f,size*.72f}, t*9.0f),
             shard.color, shard.duration < .2f ? .65f : 0.0f);
@@ -332,17 +430,24 @@ void CharacterPresentation::renderWorld(const glm::mat4& view, const glm::mat4& 
 }
 
 void CharacterPresentation::impactRing(glm::vec3 center, float intensity) {
-    const float radius=crystalCombat::BurstRadius;
-    const glm::vec3 color=glm::mix(glm::vec3(.55f,.23f,.07f),Hot,intensity);
-    constexpr int arcs=18;
-    // Gaps preserve the slate underneath and distinguish the blast circles from rifts.
+    constexpr float radius=crystalCombat::BurstRadius;
+    const bool inFlight=intensity>=1.f;
+    const glm::vec3 color=glm::mix(Warm,Hot,intensity);
+    constexpr int arcs=24;
+    // A shallow raised lip keeps both edges visible at a grazing angle. The
+    // outer radius never shrinks. Close the gaps only when a real orb exists.
     center.y+=.045f;
     for(int i=0;i<arcs;++i) {
-        const float a=i*(2*Pi/arcs), b=(i+.80f)*(2*Pi/arcs);
+        const float a=i*(2*Pi/arcs), b=(i+(inFlight?1.f:.77f))*(2*Pi/arcs);
         const glm::vec3 ra(std::cos(a),0,std::sin(a)), rb(std::cos(b),0,std::sin(b));
-        const auto outerA=center+radius*ra, outerB=center+radius*rb;
-        const auto innerA=center+(radius-.12f)*ra,innerB=center+(radius-.12f)*rb;
-        triangle(innerA,outerA,outerB,color,.9f); triangle(innerA,outerB,innerB,color,.9f);
+        const auto rise=glm::vec3(0,inFlight?.065f:.045f,0);
+        const auto lip=center+rise;
+        const auto outerA=lip+radius*ra,outerB=lip+radius*rb;
+        const float inner=radius-(inFlight?.18f:.14f);
+        const auto innerA=lip+inner*ra,innerB=lip+inner*rb;
+        triangle(innerA,outerA,outerB,color,1); triangle(innerA,outerB,innerB,color,1);
+        triangle(outerA,outerA-rise,outerB-rise,Warm,1); triangle(outerA,outerB-rise,outerB,Warm,1);
+        if(i%6==0) triangle(innerA,innerB,lip+(radius-.56f)*glm::normalize(ra+rb),Hot,1);
     }
 }
 
@@ -367,38 +472,53 @@ void CharacterPresentation::crystalGroundCues(const CharacterView& c) {
     const glm::vec3 side(dir.z,0,-dir.x);
     const float halfWidth=crystalCombat::SweepWidth*.5f;
     constexpr int sections=crystalCombat::SweepSegments;
-    const int first=windup?0:std::min(sections,int(progress*sections+.5f));
-    auto bar=[&](glm::vec3 a,glm::vec3 b,glm::vec3 offset,glm::vec3 color) {
-        triangle(a-offset,a+offset,b+offset,color,1);
-        triangle(a-offset,b+offset,b-offset,color,1);
-    };
+    const int first=windup?0:pendingSweepSection(progress);
+    if(first==sections) return;
+    const glm::vec3 lift(0,.045f,0);
+    const auto step=delta/float(sections);
+    // One bright crest runs from entry to exit during windup. All seven
+    // borders stay lit underneath it until their respective strikes.
     for(int i=first;i<sections;++i) {
-        auto a=c.attackStart+delta*(float(i)/sections)+glm::vec3(0,.045f,0);
-        auto b=a+delta*(.88f/sections);
-        const auto tint=windup?glm::mix(Warm,Hot,progress*.5f):Hot;
+        const auto a=c.attackStart+step*float(i)+lift;
+        const auto b=a+step*.94f;
+        const auto middle=a+step*.5f;
+        const float crest=windup?saturate(1.f-std::abs(progress*(sections-1)-i)*.7f)
+                                :(i==first?1.f:0.f);
+        const auto tint=glm::mix(Warm,Hot,.18f+.82f*crest);
         for(float sign:{-1.f,1.f}) {
-            const auto margin=side*(sign*(halfWidth-.05f));
-            bar(a+margin,b+margin,side*.055f,tint);
+            const auto outward=side*sign;
+            // A single sloped face can vanish along the far rail when the
+            // player's eye is level with its slope. Keep a rim and a flat top.
+            const auto edge=outward*halfWidth+lift;
+            const auto inner=edge-outward*(.14f+.065f*crest);
+            triangle(a+edge,a+inner,b+inner,tint,1);
+            triangle(a+edge,b+inner,b+edge,tint,1);
+            triangle(a+edge,a+edge-lift,b+edge-lift,Warm,1);
+            triangle(a+edge,b+edge-lift,b+edge,Warm,1);
+            // Broad, pointed vanes survive foreshortening at player eye level.
+            const auto tail=middle+outward*.68f-dir*.50f;
+            const auto shoulder=middle+outward*.68f-dir*.18f;
+            const auto tip=middle+dir*.61f;
+            const auto notch=middle+dir*.20f;
+            triangle(shoulder,tip,notch,glm::mix(tint,Hot,.35f),1);
+            triangle(tail,shoulder,notch,tint,1);
         }
-        // Arrows indicate sweep order; their tips stay inside the actual strip.
-        const auto middle=(a+b)*.5f;
-        for(float sign:{-1.f,1.f})
-            bar(middle+side*(.32f*sign)-dir*.16f,middle+dir*.18f,side*.055f,tint);
     }
-    if(!windup && progress>0.f) {
-        // Render the active falling needle only ahead of its impact instant.
-        const float u=progress*sections;
-        const float within=u-std::floor(u);
-        if(within<.5f && u<sections) {
-            const auto ground=c.attackStart+delta*((std::floor(u)+.5f)/sections);
-            const float fall=(.5f-within)*2.f;
-            const auto tip=ground+glm::vec3(0,fall*std::max(.1f,c.position.y-ground.y),0);
-            bone(glm::mat4(1),tip+glm::vec3(0,.45f,0),tip,.12f,.015f,Hot,1);
-        }
-    }
+    if(windup) return;
+    // First drop has a half interval. After that the next needle is visible
+    // from the preceding impact until its own, with no trail in a safe tile.
+    const float remaining=first+.5f-progress*sections;
+    const float fall=saturate(1.f-remaining/(first==0?.5f:1.f));
+    const auto ground=c.attackStart+step*(first+.5f);
+    const float height=std::max(.1f,c.position.y-ground.y);
+    const auto tip=ground+glm::vec3(0,height*(1.f-fall*fall),0);
+    const auto crown=tip+glm::vec3(0,.58f,0);
+    bone(glm::mat4(1),crown,tip,.145f,.008f,Hot,1);
+    bone(glm::mat4(1),crown,crown+glm::vec3(0,.68f,0),.145f,.012f,Warm,1);
 }
 
-void CharacterPresentation::renderFirstPerson(const glm::mat4& projection, float projectionOverscan) {
+void CharacterPresentation::renderFirstPerson(const glm::mat4& projection, float projectionOverscan,
+                                               bool crystalContrast) {
     if (!shader) return;
     vertices.clear();
     glm::mat4 root = firstPersonWeaponRoot(stepPhase, playerState.speed,
@@ -414,11 +534,29 @@ void CharacterPresentation::renderFirstPerson(const glm::mat4& projection, float
     const float aspect = projection[1][1] / projection[0][0];
     weaponProjection[1][1] = 1.0f / (projectionOverscan * std::tan(glm::radians(35.0f)));
     weaponProjection[0][0] = weaponProjection[1][1] / aspect;
-    if (importedWeapon && importedWeapon->render(root, weaponProjection)) {
+    EmitterPose pose;
+    if(asc.enabled) {
+        pose.variant=asc.loadout;
+        pose.heat=asc.overheated?.93f+.07f*std::sin(time*17):asc.heat;
+        pose.windup=asc.windup;
+        pose.cooldown=asc.cooldown;
+        pose.special=asc.special;
+        pose.surge=std::max(asc.surge,asc.cold?.38f:0.f);
+        pose.recoil=recoil;
+    }
+    if (importedWeapon && importedWeapon->render(root, weaponProjection, crystalContrast ? playerState.aimBlend : 0.f,pose)) {
         if (muzzle > 0) {
             const auto origin = importedWeapon->muzzlePosition(root);
             const auto forward = importedWeapon->muzzleDirection(root);
-            bone(glm::mat4(1), origin, origin + forward*.05f, muzzle, 0, WeaponCore, 1);
+            if(asc.enabled && asc.loadout==Loadout::ScatterCannon) {
+                for(float k:{-1.f,0.f,1.f}) {
+                    const auto leaf=origin+glm::vec3(k*.059f,-.007f,0);
+                    bone(glm::mat4(1),leaf,leaf+forward*.075f,muzzle*.63f,.001f,Frost,1);
+                }
+            } else {
+                const float length=asc.enabled && asc.loadout==Loadout::RailLance?.27f:.05f;
+                bone(glm::mat4(1),origin,origin+forward*length,muzzle,0,WeaponCore,1);
+            }
             draw(glm::mat4(1), weaponProjection, true);
         }
         return;

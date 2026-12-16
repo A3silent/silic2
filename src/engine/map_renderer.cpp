@@ -582,6 +582,14 @@ void MapRenderer::setObservationState(float progress, bool complete) {
     if (environment) environment->setObservationState(progress,complete);
 }
 
+void MapRenderer::setAscension(const AscensionView* view) {
+    if (environment) environment->setAscension(view);
+}
+
+void MapRenderer::consumeAscension(const AscensionView& view, std::uint64_t lastCueId) {
+    if (environment) environment->consumeAscension(view,lastCueId);
+}
+
 void MapRenderer::setEnvironmentTime(float seconds) {
     if (environment) environment->setTime(seconds);
 }

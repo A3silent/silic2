@@ -1,5 +1,6 @@
 #include "character/crystal_creatures.h"
 #include "character/character_presentation.h"
+#include "riftspine_rig.h"
 #include "enemy/crystal_combat.h"
 #include "engine/shader.h"
 #include <glm/gtc/matrix_transform.hpp>
@@ -10,6 +11,13 @@
 #include <initializer_list>
 
 namespace silic2 {
+int pendingSweepSection(float attackProgress) {
+    constexpr int count=crystalCombat::SweepSegments;
+    int first=0;
+    while(first<count && (first+.5f)/count<=attackProgress+.00001f) ++first;
+    return first;
+}
+
 namespace {
 using Vec = glm::vec3;
 using Mat = glm::mat4;
@@ -18,6 +26,10 @@ const Vec Shell{.79f,.73f,.68f}, ShellSide{.57f,.51f,.53f};
 const Vec Root{.25f,.19f,.23f}, Sinew{.37f,.26f,.32f};
 const Vec Crystal{.53f,.36f,.76f}, CrystalDark{.33f,.22f,.53f}, Amber{.45f,.24f,.11f};
 const Vec X{1,0,0}, Y{0,1,0}, Z{0,0,1};
+// Per-facet cues, shared with crystal_creature.vert. The three gland marks
+// occupy consecutive slots because they extinguish in hit order.
+enum Cue { Surface, Organ, FirstMark, WingVein=FirstMark+crystalCombat::GlandHitLimit, Brace };
+const Vec Vein{.68f,.55f,.89f};
 
 struct Vertex { Vec position, normal, color; float joint, channel; };
 struct Profile { Vec center; float radiusA, radiusB; };
@@ -220,9 +232,9 @@ void buildHound(Sculpt& s) {
          {{0,.89f,.81f},.19f,.14f}},Sinew);
     for(int side:{-1,1})
         s.limb({side*.20f,.96f,.45f},{side*.16f,.99f,.90f},.10f,.105f,ShellSide);
-    s.channel=1;
+    s.channel=Organ;
     s.z({{{0,.88f,.65f},.115f,.075f},{{0,.88f,.79f},.135f,.10f},
-         {{0,.87f,.87f},.06f,.055f}},Amber);
+         {{0,.87f,.90f},.085f,.072f}},Amber);
     s.channel=0;
     for(int lower=0;lower<2;++lower) {
         s.joint=lower?LowerJaw:UpperJaw;
@@ -242,6 +254,9 @@ void buildHound(Sculpt& s) {
         s.z({{{side*.16f,.94f,.46f},.09f,.14f},{{side*.194f,.96f,.64f},.095f,.15f},
              {{side*.17f,1.00f,.80f},.043f,.06f}},ShellSide,6);
         s.limb({side*.19f,.87f,.54f},{side*.15f,.78f,.78f},.055f,.055f,Sinew,5);
+        s.channel=Organ;
+        shard(s,{side*.23f,1.05f,.66f},{side*.19f,.94f,.88f},X,.061f,.040f,Vein);
+        s.channel=Surface;
         s.joint=UpperJaw;
         for(int i=0;i<2;++i) {
             float z=.87f+i*.15f;
@@ -258,6 +273,12 @@ void buildHound(Sculpt& s) {
         s.joint++;
         s.limb(b,c,w,w*.74f,Sinew);
         s.limb(glm::mix(b,c,.16f)+Vec{0,0,.035f},glm::mix(b,c,.8f)+Vec{0,0,.06f},w,w*.83f,ShellSide);
+        if(leg<2) {
+            // Two bracing ridges light together only once tracking has ended.
+            s.channel=Brace;
+            shard(s,b+Vec{0,.06f,.185f},c+Vec{0,.015f,.085f},X,.085f,.05f,Vein);
+            s.channel=Surface;
+        }
         for(int toe:{-1,1})
             s.limb(c+Vec{toe*w*.35f,0,0},c+Vec{toe*w*.49f,-.035f,.16f},w*.45f,w*.53f,Shell);
     }
@@ -273,9 +294,9 @@ void buildRay(Sculpt& s) {
          {{0,.52f,.24f},.16f,.13f},{{0,.36f,.82f},.02f,.03f}},Shell);
     s.z({{{0,.49f,-.48f},.02f,.01f},{{0,.52f,-.35f},.08f,.08f},
          {{0,.55f,-.17f},.09f,.105f},{{0,.57f,-.1f},.01f,.026f}},Crystal);
-    s.channel=1;
+    s.channel=Organ;
     s.z({{{0,.11f,-.19f},.035f,.03f},{{0,.09f,.12f},.15f,.06f},
-         {{0,.13f,.31f},.06f,.045f}},Amber);
+         {{0,.13f,.31f},.06f,.045f}},CrystalDark);
     s.channel=0;
     for(int sign:{-1,1}) {
         const int inner=sign<0?LeftInner:RightInner;
@@ -298,6 +319,16 @@ void buildRay(Sculpt& s) {
             }
             s.limb(a,b,.063f*(1-i*.13f),.075f*(1-i*.15f),Shell);
             s.limb(a,d,.037f,.037f,Root,5);
+            // Tendons follow the two articulated wing sections. Each has
+            // a bright leading fork and a shorter spur on the ventral face.
+            const Vec heel=a-Y*.045f;
+            const Vec fork=mid-Y*.135f;
+            const Vec edge=i==3 ? b : b-Y*.045f;
+            s.channel=WingVein;
+            shard(s,heel,fork,X,.052f,.029f,Vein);
+            shard(s,fork,edge,Z,.043f,.022f,Vein);
+            if(i<3) shard(s,fork,glm::mix(d,c,.52f)-Y*.008f,X,.032f,.018f,Crystal);
+            s.channel=Surface;
         }
     }
     s.joint=Tail;
@@ -348,12 +379,19 @@ void buildCenser(Sculpt& s) {
     s.joint=Core;
     s.loft({{mouth-mouthNormal*.14f,.18f,.17f},{mouth,.30f,.29f},
             {mouth+mouthNormal*.09f,.24f,.21f},{mouth+mouthNormal*.14f,.08f,.08f}},
-           X,mouthUp,7,Amber);
+           X,mouthUp,7,Root);
     for(int i=0;i<3;++i) {
-        s.joint=Core;s.channel=2+i;
-        Vec top=mouth+mouthNormal*.14f+X*((i-1)*.135f);
-        s.limb(top-mouthUp*.093f,top+mouthUp*.10f,.039f,.032f,Amber);
-        s.channel=0;
+        s.joint=Core;s.channel=FirstMark+i;
+        // Three lenticular openings, arched to the sac and visible together
+        // over the sight rim. Each stays anchored to the actual gland.
+        const Vec top=mouth+mouthNormal*(i==1?.14f:.115f)+X*((i-1)*.146f);
+        const float extent=i==1?.172f:.136f;
+        s.loft({{top-mouthUp*extent-mouthNormal*.036f,.008f,.01f},
+                {top-mouthUp*.064f,.052f,.026f},
+                {top+mouthUp*.062f,.054f,.026f},
+                {top+mouthUp*extent-mouthNormal*.036f,.008f,.01f}},
+               X,mouthNormal,6,CrystalDark);
+        s.channel=Surface;
         s.joint=FirstPetal+i;
         const Vec out=rim(i),axis=glm::cross(mouthNormal,out);
         const Vec pivot=mouth+out*.41f;
@@ -373,28 +411,32 @@ bool phase(const CharacterView& c,AttackPhase p) { return c.attackPhase==p; }
 
 void poseHound(const CharacterView& c,float time,Pose& m) {
     const float p=std::clamp(c.attackProgress,0.f,1.f);
-    const float ready=phase(c,AttackPhase::Windup)?smooth(p*3.f):0.f;
+    const float windup=phase(c,AttackPhase::Windup)?p*crystalCombat::HoundWindup:0.f;
+    const float ready=smooth(windup/crystalCombat::HoundTracking);
+    const float planted=smooth((windup-crystalCombat::HoundTracking)/.10f);
     const float run=phase(c,AttackPhase::Attack)?1.f:0.f;
-    const float braking=phase(c,AttackPhase::Recovery)?1.f-smooth(p):0.f;
+    const float braking=phase(c,AttackPhase::Recovery)?1.f-smooth(p*1.25f):0.f;
+    const float settle=braking*std::sin(std::min(1.f,p*3.5f)*Pi);
     const float moving=phase(c,AttackPhase::Approach)?std::clamp(c.movement,0.f,1.f):0.f;
-    const float swing=std::sin(time*(8.f+5.f*moving)+c.phase)*moving;
-    const float crouch=.20f*ready+.085f*run;
-    m[Trunk]=glm::translate(Mat(1),Vec{0,-crouch+.025f*std::abs(swing),.075f*run})
-             *hinge({0,.75f,0},.095f*ready-.12f*braking,X);
-    m[Head]=m[Trunk]*hinge({0,.92f,.32f},.09f*ready-.075f*braking,X);
-    const float gape=.07f+.61f*ready+.47f*run+.18f*braking;
+    const float stride=time*15.f+c.phase;
+    const float swing=std::sin(stride)*moving, lift=std::cos(stride)*moving;
+    const float crouch=.15f*ready+.045f*planted+.085f*run+.12f*settle;
+    m[Trunk]=glm::translate(Mat(1),Vec{0,-crouch+.031f*std::abs(swing),-.06f*ready+.04f*run})
+             *hinge({0,.75f,0},.095f*ready-.085f*braking+.105f*settle,X);
+    m[Head]=m[Trunk]*hinge({0,.92f,.32f},.09f*ready-.09f*braking+.11f*settle,X);
+    const float gape=.07f+.48f*ready+.13f*planted+.47f*run+.24f*braking-.22f*settle;
     m[UpperJaw]=m[Head]*hinge({0,.93f,.59f},-gape*.35f,X);
     m[LowerJaw]=m[Head]*hinge({0,.84f,.59f},gape*.65f,X);
     for(int leg=0;leg<4;++leg) {
         const Vec a=hip(leg),b=knee(leg),f=foot(leg);
-        float step=(leg==0||leg==3 ? swing : -swing);
+        const float diagonal=(leg==0||leg==3 ? 1.f : -1.f);
         Vec start=Vec(m[Trunk]*glm::vec4(a,1));
-        Vec planted=f+Vec{0,.085f*std::max(0.f,step),.24f*step
-                            +(leg<2?.23f:-.23f)*run+.16f*braking};
+        const float reach=leg<2?.16f*planted+.20f*run+.22f*braking:-.16f*run;
+        Vec target=f+Vec{0,.10f*std::max(0.f,diagonal*lift),.24f*diagonal*swing+reach};
         // Solve each two-piece leg toward its planted toe. The knee bends
         // backwards on the heavy forelimbs and forwards on the small rear legs.
         const float upperLength=glm::length(b-a),lowerLength=glm::length(f-b);
-        Vec line=planted-start;
+        Vec line=target-start;
         float length=std::clamp(glm::length(line),std::abs(upperLength-lowerLength)+.001f,
                                 upperLength+lowerLength-.001f);
         Vec direction=glm::normalize(line);
@@ -418,6 +460,7 @@ void poseHound(const CharacterView& c,float time,Pose& m) {
 void poseRay(const CharacterView& c,float time,Pose& m) {
     float p=std::clamp(c.attackProgress,0.f,1.f);
     const float beat=std::sin(time*2.4f+c.phase);
+    const float tipBeat=std::sin(time*2.4f+c.phase-.65f);
     float fold=phase(c,AttackPhase::Windup)?.40f*smooth(p*4.f):0;
     if(phase(c,AttackPhase::Attack)) fold=.38f*(1-p);
     const float bank=phase(c,AttackPhase::Recovery)?.37f*std::sin(p*Pi):
@@ -426,7 +469,7 @@ void poseRay(const CharacterView& c,float time,Pose& m) {
     for(int sign:{-1,1}) {
         const int part=sign<0?LeftInner:RightInner;
         m[part]=m[Spine]*hinge({sign*.13f,.36f,.05f},sign*(.055f*beat+fold),Z);
-        m[part+1]=m[part]*hinge({sign*.85f,.25f,-.10f},sign*(.09f*beat+fold*.24f),Z);
+        m[part+1]=m[part]*hinge({sign*.85f,.25f,-.10f},sign*(.09f*tipBeat+fold*.24f),Z);
     }
     m[Tail]=m[Spine]*hinge({0,.28f,-.45f},beat*.16f,Y);
 }
@@ -439,21 +482,25 @@ void poseCenser(const CharacterView& c,float time,Pose& m) {
     float recoil=released?std::sin(std::min(p*5.f,1.f)*Pi)*.12f:0;
     float breath=charging?smooth(p*4.f):(.04f+.04f*std::sin(time*2.f+c.phase));
     const float shock=phase(c,AttackPhase::Interrupted)?1-smooth(p):0;
+    const float contraction=shock*std::sin(std::min(p*4.f,1.f)*Pi);
     const Mat body=glm::translate(Mat(1),Vec{0,recoil,0})*hinge(mouth,.19f*shock,X);
     // The inner sac expands out to the rigid crown. The petals and exposed
     // gland keep their combat-space pivots while the walls swell behind them.
     m[CenserBody]=glm::scale(body,Vec{1.f+.075f*breath,1.f,1.f+.045f*breath});
-    m[Crown]=body*glm::translate(Mat(1),Vec{0,breath*.085f-shock*.065f,0});
+    m[Crown]=body*glm::translate(Mat(1),Vec{0,breath*.085f-shock*.065f-contraction*.055f,0});
     m[CenserTail]=body*hinge({0,.74f,-.18f},.12f*std::sin(time*2.f+c.phase)+shock*.45f,Z);
     m[Core]=body;
     for(int i=0;i<3;++i) {
         Vec out=rim(i);
         // Open rapidly when the interrupt window starts; the petals remain
         // behind the hit region for the rest of the opening.
-        float open=charging ? (1.33f+.20f*smooth(p*10.f)) : .025f;
+        const float open=charging ? (1.33f+.20f*smooth(p*10.f)) : .025f+.24f*contraction;
         m[FirstPetal+i]=body*hinge(mouth+out*.41f,open,glm::normalize(glm::cross(out,mouthNormal)));
     }
 }
+
+#include "ascension_creatures.inl"
+#include "riftspine_anatomy.inl"
 } // namespace
 
 CrystalCreatures::CrystalCreatures()=default;
@@ -472,9 +519,13 @@ bool CrystalCreatures::init() {
     glGetProgramiv(minionShader->ID,GL_LINK_STATUS,&linked);
     if(!linked) return false;
     Sculpt sculpt;
-    void (*builders[])(Sculpt&)={buildHound,buildRay,buildCenser,buildShardChaser,buildGeodeSentry};
+    void (*builders[])(Sculpt&)={buildHound,buildRay,buildCenser,buildShardChaser,buildGeodeSentry,
+                                 buildSpawner,buildAnchor,buildHarrier,buildHatchling,buildRiftspine};
+    static_assert(std::size(builders)==std::tuple_size<decltype(ranges)>::value);
     for(size_t i=0;i<ranges.size();++i) {
         ranges[i].first=static_cast<int>(sculpt.mesh.size());
+        sculpt.joint=0;
+        sculpt.channel=Surface;
         builders[i](sculpt);
         ranges[i].count=static_cast<int>(sculpt.mesh.size())-ranges[i].first;
     }
@@ -513,11 +564,12 @@ bool CrystalCreatures::init() {
 }
 
 void CrystalCreatures::draw(const Mat& view,const Mat& projection,
-                            const std::vector<CharacterView>& characters,float time) {
+                            const std::vector<CharacterView>& characters,float time,
+                            const RiftspineRig* rift) {
     for(auto& batch:minions) batch.clear();
-    bool hasHeavy=false;
+    bool hasHeavy=rift && rift->visible;
     for(const auto& c:characters) {
-        if(crystalCombat::isCrystalEnemy(c.type)) {hasHeavy=true;continue;}
+        if(crystalCombat::isCrystalEnemy(c.type) || isAscensionEnemy(c.type)) {hasHeavy=true;continue;}
         if(!c.crystalMinion || (c.type!=EnemyType::Chaser && c.type!=EnemyType::Sentry)) continue;
         const auto heading=glm::vec2(c.heading.x,c.heading.z);
         const float length=glm::length(heading);
@@ -544,26 +596,48 @@ void CrystalCreatures::draw(const Mat& view,const Mat& projection,
         shader->use();
         glUniformMatrix4fv(projectionLocation,1,GL_FALSE,glm::value_ptr(vp));
     }
+    if(rift && rift->visible) {
+        static_assert(RiftspineRig::Tail+1==std::tuple_size<Pose>::value);
+        glUniformMatrix4fv(rootLocation,1,GL_FALSE,glm::value_ptr(Mat(1)));
+        glUniformMatrix4fv(poseLocation,rift->joint.size(),GL_FALSE,glm::value_ptr(rift->joint.front()));
+        glUniform2f(attackLocation,0,0);
+        glUniform1f(hitLocation,0);
+        glUniform1i(marksLocation,0);
+        glDrawArrays(GL_TRIANGLES,ranges.back().first,ranges.back().count);
+    }
     for(const auto& c:characters) {
-        if(!crystalCombat::isCrystalEnemy(c.type)) continue;
+        if(!crystalCombat::isCrystalEnemy(c.type) && !isAscensionEnemy(c.type)) continue;
         Pose pose;
         pose.fill(Mat(1));
         int species, boneCount;
-        if(c.type==EnemyType::ForkHound) {species=0; boneCount=FirstLeg+8; poseHound(c,time,pose);}
-        else if(c.type==EnemyType::VeilRay) {species=1; boneCount=Tail+1; poseRay(c,time,pose);}
-        else {species=2; boneCount=Core+1; poseCenser(c,time,pose);}
+        switch(c.type) {
+            case EnemyType::ForkHound: species=0; boneCount=FirstLeg+8; poseHound(c,time,pose); break;
+            case EnemyType::VeilRay: species=1; boneCount=Tail+1; poseRay(c,time,pose); break;
+            case EnemyType::HangingCenser: species=2; boneCount=Core+1; poseCenser(c,time,pose); break;
+            case EnemyType::Spawner: species=5; boneCount=poseSpawner(c,time,pose); break;
+            case EnemyType::Anchor: species=6; boneCount=poseAnchor(c,time,pose); break;
+            case EnemyType::Harrier: species=7; boneCount=poseHarrier(c,time,pose); break;
+            case EnemyType::Hatchling: species=8; boneCount=poseHatchling(c,time,pose); break;
+            default: continue;
+        }
         Mat root=glm::rotate(glm::translate(Mat(1),c.position),std::atan2(c.heading.x,c.heading.z),Y);
-        float light=c.attackPhase==AttackPhase::Attack?1.f:
-                    c.attackPhase==AttackPhase::Windup?.70f+.30f*std::clamp(c.attackProgress,0.f,1.f):0.f;
+        const float progress=std::clamp(c.attackProgress,0.f,1.f);
+        const bool striking=phase(c,AttackPhase::Attack) &&
+            (c.type!=EnemyType::VeilRay || pendingSweepSection(progress)<crystalCombat::SweepSegments);
+        const bool windingUp=phase(c,AttackPhase::Windup);
+        const float light=striking?1.f:windingUp?.72f+.28f*progress:0.f;
+        const bool locked=c.type==EnemyType::ForkHound &&
+            progress*crystalCombat::HoundWindup>=crystalCombat::HoundTracking;
+        const float accent=striking?1.f:windingUp?(c.type==EnemyType::ForkHound?float(locked):progress):0.f;
         // Pose pivots and part vertices share model space. Scale them together
         // about the actor origin, after constructing the world translation.
         root=glm::scale(root,Vec(crystalCombat::bodyScale(c.type)));
         glUniformMatrix4fv(rootLocation,1,GL_FALSE,glm::value_ptr(root));
         glUniformMatrix4fv(poseLocation,boneCount,GL_FALSE,glm::value_ptr(pose.front()));
         // Keep the three amber marks legible against a repeatedly hit shell.
-        const bool showingCore=c.type==EnemyType::HangingCenser &&
+        const bool showingCore=(c.type==EnemyType::HangingCenser || c.type==EnemyType::Spawner) &&
             (c.attackPhase==AttackPhase::Windup || c.attackPhase==AttackPhase::Interrupted);
-        glUniform1f(attackLocation,light);
+        glUniform2f(attackLocation,light,accent);
         glUniform1f(hitLocation,std::clamp(c.hitFlash,0.f,1.f)*(showingCore?.22f:1.f));
         glUniform1i(marksLocation,c.interruptHits);
         glDrawArrays(GL_TRIANGLES,ranges[species].first,ranges[species].count);

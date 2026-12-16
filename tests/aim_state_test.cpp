@@ -99,9 +99,39 @@ static void checkFisheyeSettings() {
     std::filesystem::remove_all(folder);
 }
 
+static void checkCrystalNearShots() {
+    Map map;
+    require(map.loadFromFile("res/maps/starry_crystal_arena.json"),"load open Crystal for close shots");
+    const auto wall=map.getSpatialWorld()->raycast({95,1.615f,4},{105,1.615f,4});
+    require(wall.hit,"east rim provides actual cover at eye height");
+    for(float step:{1.f/30,1.f/60,1.f/144,0.f}) for(bool ads:{false,true}) {
+        const auto check=[&](float toWall,float toEnemy,bool expected) {
+            Camera camera(wall.position-glm::vec3(toWall,0,0));
+            camera.setDirection({1,0,0});
+            EnemyManager actors;
+            require(actors.spawn(EnemyType::Chaser,camera.getPosition()+glm::vec3(toEnemy,-1.6f,0)),
+                    "place a close target along the actual firing line");
+            Weapon weapon;
+            require(weapon.fire(camera,ads) && !weapon.fire(camera,ads),"one shot before cooldown");
+            require(weapon.update(0,&map,&actors).hits==0 && weapon.getActiveBulletCount()==1,
+                    "a paused shot cannot travel or consume its first segment");
+            int hits=0;
+            for(float irregular:{.001f,.004f,.013f,.003f,.032f})
+                hits+=weapon.update(step>0 ? step : irregular,&map,&actors).hits;
+            require(!weapon.getActiveBulletCount(),"the first obstacle consumes the shot");
+            require(hits==int(expected) && actors.getEnemies().front().getHp()==6-int(expected),
+                    expected ? "Crystal close hit costs exactly one HP" : "rim blocks the target behind it");
+        };
+        check(2.f,.9f,true);    // Contact range, nearer than the wall in the same sweep.
+        check(.65f,1.2f,false); // Wall between the muzzle and the target.
+        check(.15f,.9f,false);  // Wall between the eye and an offset muzzle.
+    }
+}
+
 int main(){try {
     checkLensProjection();
     checkFisheyeSettings();
+    checkCrystalNearShots();
     AimState aim;
     require(aim.blend()==0 && aim.fov(45)==45 && aim.mouseScale(45)==1,"hip baseline exact");
     aim.update(true,.08f);requireNear(aim.blend(),.5f,.00001f,"half-transition smooth blend");

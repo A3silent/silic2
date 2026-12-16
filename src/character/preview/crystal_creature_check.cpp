@@ -2,6 +2,7 @@
 // the additional close view exercises the Censer interrupt progress at identical poses.
 #include "character/character_presentation.h"
 #include "enemy/crystal_combat.h"
+#include "game/ascension.h"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -21,6 +22,258 @@ void writeImage(const std::string& path,int width,int height,const std::vector<u
     for(int y=height-1;y>=0;--y)
         file.write(reinterpret_cast<const char*>(rgb.data()+y*width*3),width*3);
     require(file.good(),"write specimen");
+}
+
+// Keep one eye-level view for all stages of each move. These crops use the
+// production shaders and depth test at the smaller 640 x 400 scene resolution.
+void checkCombatDistance(CharacterPresentation& models,const std::string& dir) {
+    using namespace crystalCombat;
+    constexpr int width=640,height=400;
+    const auto lens=glm::perspective(glm::radians(60.f),float(width)/height,.1f,80.f);
+    std::vector<unsigned char> rgb(width*height*3);
+    glViewport(0,0,width,height);
+    const glm::vec3 up(0,1,0);
+    CharacterView c;
+    auto amber=[&](int x,int y) {
+        const auto* px=&rgb[3*(y*width+x)];
+        return px[0]>145 && px[0]>1.4f*px[1] && px[1]>1.65f*px[2];
+    };
+    auto capture=[&](const glm::mat4& view,AttackPhase phase,float progress,const std::string& file) {
+        c.attackPhase=phase;
+        c.attackProgress=progress;
+        glDepthMask(GL_TRUE);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        models.renderWorld(view,lens,{c});
+        glReadPixels(0,0,width,height,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+        writeImage(dir+"/combat-"+file+".ppm",width,height,rgb);
+        require(glGetError()==GL_NO_ERROR,"combat distance readback");
+        int count=0;
+        for(int y=height/2-64;y<height/2+64;++y)
+            for(int x=width/2-64;x<width/2+64;++x) count+=amber(x,y);
+        return count;
+    };
+    const auto hound=glm::lookAt(glm::vec3(0,1.65f,8),glm::vec3(0,.70f,0),up);
+    c.type=EnemyType::ForkHound;
+    const auto tracking=capture(hound,AttackPhase::Windup,.29f,"hound-tracking");
+    const auto locked=capture(hound,AttackPhase::Windup,.7f,"hound-locked");
+    c.hitFlash=1;
+    const auto hit=capture(hound,AttackPhase::Windup,.7f,"hound-hit");
+    c.hitFlash=0;
+    const auto braking=capture(hound,AttackPhase::Recovery,.14f,"hound-braking");
+    std::cout<<"Hound amber pixels at 8 m (tracking/lock/hit/brake): "
+             <<tracking<<"/"<<locked<<"/"<<hit<<"/"<<braking<<"\n";
+    require(tracking>0 && locked>tracking && hit>=locked && braking==0,"hound planted lock survives a hit");
+    const auto censer=glm::lookAt(glm::vec3(0,1.65f,21),up*CenserAltitude+CenserMouthOffset,up);
+    c.type=EnemyType::HangingCenser;
+    c.position=up*CenserAltitude;
+    c.attackEnd={0,.04f,21};
+    int previous=width*height;
+    for(int marks=0;marks<=GlandHitLimit;++marks) {
+        c.interruptHits=marks;
+        c.hitFlash=1;
+        const bool interrupted=marks==GlandHitLimit;
+        const int count=capture(censer,interrupted?AttackPhase::Interrupted:AttackPhase::Windup,
+                                .6f,"censer-"+std::to_string(marks));
+        std::cout<<"Censer at 21 m, hits="<<marks<<", amber pixels="<<count<<"\n";
+        require(count<previous && (interrupted?count==0:count>0),"censer interrupt count at combat distance");
+        previous=count;
+    }
+    const auto crossing=glm::lookAt(glm::vec3(0,1.65f,13),glm::vec3(0,2,0),up);
+    c=CharacterView{};
+    c.type=EnemyType::VeilRay;
+    c.heading={1,0,0};
+    c.position={-SweepLength*.5f,RayAltitude,0};
+    c.attackStart={-SweepLength*.5f,.04f,0};
+    c.attackEnd={SweepLength*.5f,.04f,0};
+    capture(crossing,AttackPhase::Windup,.4f,"ray-crossing");
+    // A bevel aligned with the eye can project to zero area. Sample both
+    // rails separately at the middle of every tile, away from the arrows.
+    for(int i=0;i<SweepSegments;++i) for(float sign:{-1.f,1.f}) {
+        auto edge=glm::mix(c.attackStart,c.attackEnd,(i+.5f)/SweepSegments);
+        edge+=glm::vec3(0,.07f,sign*SweepWidth*.5f);
+        const auto clip=lens*crossing*glm::vec4(edge,1);
+        const int x=int((clip.x/clip.w+1)*width*.5f),y=int((clip.y/clip.w+1)*height*.5f);
+        require(x>1 && x<width-2 && y>1 && y<height-2,"sweep edge in frame");
+        bool visible=false;
+        for(int dy=-1;dy<=1;++dy) visible|=amber(x,y+dy);
+        require(visible,"both sweep rails visible from player height");
+    }
+    c.position.x=SweepLength*.11f;
+    capture(crossing,AttackPhase::Attack,.61f,"ray-dropping");
+    c.position.x=SweepLength*.47f;
+    require(capture(crossing,AttackPhase::Attack,.97f,"ray-passed")==0,"final needle retired");
+    glViewport(0,0,W,H);
+}
+
+void checkAscensionCreatures(CharacterPresentation& models,const std::string& dir) {
+    using namespace crystalCombat;
+    struct Fixture { EnemyType type; const char* file; glm::vec3 size; float distance; int hits; };
+    const Fixture fixtures[]={{EnemyType::Spawner,"spawner",SpawnerSize,7.f,SpawnerCoreHits},
+        {EnemyType::Anchor,"anchor",AnchorSize,9.f,0},
+        {EnemyType::Harrier,"harrier",HarrierSize,8.f,HarrierInterruptHits},
+        {EnemyType::Hatchling,"hatchling",HatchlingSize,3.5f,0}};
+    std::vector<unsigned char> rgb(W*H*3);
+    const auto lens=glm::perspective(glm::radians(48.f),float(W)/H,.05f,90.f);
+    AscensionView state;
+    models.setAscension(&state);
+    for(const auto& f:fixtures) {
+        CharacterView c;
+        c.type=f.type;c.enemyId=7;c.dimensions=f.size;
+        c.position={0,f.type==EnemyType::Harrier?HarrierAltitude:0,0};
+        c.lockedTarget={0,.015f,f.type==EnemyType::Spawner||f.type==EnemyType::Hatchling?0.f:2.f};
+        c.attackStart={-2.25f,.015f,0};c.attackEnd={2.25f,.015f,0};
+        if(f.type==EnemyType::Harrier) {c.attackStart=c.position;c.attackEnd=c.lockedTarget+glm::vec3(0,.055f,0);}
+        const auto camera=glm::lookAt(glm::vec3(.42f,1.63f,f.distance),
+                        glm::vec3(0,f.type==EnemyType::Harrier?1.82f:f.size.y*.49f,0),glm::vec3(0,1,0));
+        auto capture=[&](const std::string& file) {
+            glDepthMask(GL_TRUE);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            models.renderWorld(camera,lens,{c});
+            glReadPixels(0,0,W,H,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+            writeImage(dir+"/asc-"+f.file+"-"+file+".ppm",W,H,rgb);
+            require(glGetError()==GL_NO_ERROR,"ascension creature readback");
+            int amber=0,body=0;
+            for(size_t i=0;i<rgb.size();i+=3) {
+                amber+=rgb[i]>148 && rgb[i]>1.36f*rgb[i+1] && rgb[i+1]>1.7f*rgb[i+2];
+                body+=rgb[i]>68 || rgb[i+2]>85;
+            }
+            if(c.type==EnemyType::Spawner && c.attackPhase==AttackPhase::Windup) {
+                for(int i=0;i<SpawnerCoreHits;++i) {
+                    const float x=i==0?-.287f:i==1?.287f:0;
+                    const auto clip=lens*camera*glm::vec4(SpawnerCore+glm::vec3(x,0,.32f),1);
+                    const int dx=int((clip.x/clip.w+1)*W*.5f);
+                    const int dy=int((clip.y/clip.w+1)*H*.5f);
+                    int lit=0;
+                    for(int y=dy-10;y<=dy+10;++y) for(int x=dx-5;x<=dx+5;++x) {
+                        const auto* px=&rgb[3*(y*W+x)];
+                        lit+=px[0]>148 && px[0]>1.36f*px[1] && px[1]>1.7f*px[2];
+                    }
+                    require(i>=c.interruptHits ? lit>175 : lit==0,"three individual spawner apertures");
+                }
+            }
+            require(body>700,"ascension silhouette missing");
+            return amber;
+        };
+        c.attackPhase=AttackPhase::Approach;c.movement=1;
+        require(capture("approach")==0,"no amber before windup");
+        c.attackPhase=AttackPhase::Windup;c.movement=0;c.attackProgress=.79f;
+        const int warning=capture("windup");
+        c.hitFlash=1;
+        int count=capture("hit");
+        std::cout<<f.file<<" warm pixels, tell/hit: "<<warning<<"/"<<count<<"\n";
+        require(warning>80 && count>=warning*.95f,"warm signal survives cold hit");
+        for(int i=1;i<f.hits;++i) {
+            c.interruptHits=i;
+            int remaining=capture("hits-"+std::to_string(i));
+            require(remaining>0 && remaining<count,"hit count facets");
+            count=remaining;
+        }
+        c.hitFlash=0;
+        if(f.hits) {
+            c.attackPhase=AttackPhase::Interrupted;c.interruptHits=f.hits;c.attackProgress=.12f;
+            require(capture("interrupted")==0,"interrupt retires all warnings");
+        }
+        if(c.type==EnemyType::Harrier) {
+            c.attackPhase=AttackPhase::Attack;c.interruptHits=0;c.attackProgress=.50f;
+            c.position=glm::mix(c.attackStart,c.attackEnd,.5f);
+            require(capture("dive")>80,"dive landing remains advertised");
+            c.position=c.attackEnd;
+        }
+        c.attackPhase=AttackPhase::Recovery;c.attackProgress=.05f;
+        require(capture("recovery")==0,"no orange hazard after release");
+    }
+    models.reset();
+}
+
+void checkEmitters(CharacterPresentation& models,const std::string& dir) {
+    const auto lens=glm::perspective(glm::radians(65.f),float(W)/H,.05f,100.f);
+    std::vector<unsigned char> rgb(W*H*3),last;
+    std::vector<float> depth(W*H);
+    AscensionRules rules;
+    for(auto& emitter:rules.emitters) emitter.special.cooldown=3.f;
+    auto capture=[&](const std::string& filename) {
+        glDepthMask(GL_TRUE);glClearDepth(.5);glClearColor(.028f,.063f,.14f,1);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        models.renderFirstPerson(lens,1.08f,true);
+        glReadPixels(0,0,W,H,GL_RGB,GL_UNSIGNED_BYTE,rgb.data());
+        glReadPixels(0,0,W,H,GL_DEPTH_COMPONENT,GL_FLOAT,depth.data());
+        require(glGetError()==GL_NO_ERROR &&
+                std::all_of(depth.begin(),depth.end(),[](float d){return std::abs(d-.5f)<.00001f;}),
+                "emitter leaves world depth alone");
+        if(!filename.empty()) writeImage(dir+"/asc-"+filename+".ppm",W,H,rgb);
+    };
+    models.reset();
+    capture("");
+    const auto classic=rgb;
+    for(const auto variant:{Loadout::Needler,Loadout::ScatterCannon,Loadout::RailLance}) {
+        const std::string base=variant==Loadout::Needler?"needler":variant==Loadout::ScatterCannon?"scatter":"rail";
+        models.reset();
+        AscensionView state;state.rules=&rules;state.loadout=variant;
+        models.setAscension(&state);
+        capture(base+"-hip");
+        require(variant==Loadout::Needler ? rgb==classic : (rgb!=last && rgb!=classic),"distinct emitter geometry");
+        last=rgb;
+        if(variant==Loadout::Needler) state.heat=.97f;
+        else state.windup=.92f;
+        models.setAscension(&state);
+        capture(base+"-charged");
+        require(rgb!=last,"visible heat or charge");
+        FirstPersonView fp;fp.aimBlend=1;fp.sliding=true;fp.speed=10;
+        models.update(.08f,fp);
+        capture(base+"-ads");
+        const auto frozen=rgb;
+        models.update(0,fp);models.setAscension(&state);capture("");
+        require(frozen==rgb,"paused emitter drift");
+        auto checkDot=[&]() {
+            int n=0,dx=0,dy=0;
+            for(int y=-5;y<5;++y)for(int x=-5;x<5;++x) {
+                const auto* px=&rgb[((H/2+y)*W+W/2+x)*3];
+                if(px[2]>247 && px[1]>170 && px[0]<118) {++n;dx+=2*x+1;dy+=2*y+1;}
+            }
+            require(n>=4 && n<=24 && dx==0 && dy==0,"emitter ADS core alignment");
+        };
+        checkDot();
+        if(variant==Loadout::RailLance) {
+            // Measure each outer edge in a strip below the optic, ignoring
+            // the center's change in brightness as the charge advances.
+            auto extent=[&](int side) {
+                int farthest=0;
+                for(int y=H/2-150;y<H/2-30;++y)
+                    for(int x=0;x<190;++x) {
+                        const auto px=&rgb[(y*W+W/2+side*x)*3];
+                        if(!std::equal(px,px+3,rgb.data())) farthest=std::max(x,farthest);
+                    }
+                return farthest;
+            };
+            const int closed[]={extent(-1),extent(1)};
+            state.windup=.33f;
+            models.setAscension(&state);
+            capture(base+"-partial-ads");
+            checkDot();
+            const int partial[]={extent(-1),extent(1)};
+            state.windup=0;
+            models.setAscension(&state);
+            capture(base+"-rest-ads");
+            checkDot();
+            for(int i=0;i<2;++i) {
+                const int open=extent(i*2-1);
+                std::cout<<"Rail vane "<<i<<" at 0/33/92%: "<<open<<"/"<<partial[i]<<"/"<<closed[i]<<" px\n";
+                require(open>partial[i]+4 && partial[i]>closed[i]+4,"Rail vanes retract on charge");
+            }
+        }
+        state.windup=state.heat=0;state.specialCooldown=3;
+        if(variant!=Loadout::RailLance) models.onPrimaryShot();
+        models.emitAscension({1,AscensionCueKind::Special});
+        models.setAscension(&state);
+        models.update(.016f,fp);
+        capture(base+"-special");
+        checkDot();
+    }
+    models.reset();
+    capture("");
+    require(rgb==classic,"old mode frame after emitter switch");
+    glClearDepth(1);
+    std::cout<<"Three emitter silhouettes, charge/heat, cooldown, ADS, pause, depth and reset passed\n";
 }
 
 void checkMinions(CharacterPresentation& models,const std::string& dir) {
@@ -220,7 +473,10 @@ int main(int argc,char** argv) {
     }
     require(glGetError()==GL_NO_ERROR,"ground cue GL errors");
     std::cout<<"4 ground/sweep/landing transitions passed\n";
+    checkCombatDistance(models,argv[1]);
     checkMinions(models,argv[1]);
+    checkAscensionCreatures(models,argv[1]);
+    checkEmitters(models,argv[1]);
     models.shutdown();glDeleteRenderbuffers(1,&depth);glDeleteTextures(1,&texture);glDeleteFramebuffers(1,&fbo);
     glfwDestroyWindow(w);glfwTerminate();std::cout<<"15 inspected poses with state checks\n";
 }

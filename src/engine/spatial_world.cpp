@@ -79,6 +79,12 @@ std::vector<size_t> SpatialWorld::candidates(glm::vec3 minimum,glm::vec3 maximum
     return result;
 }
 SpatialHit SpatialWorld::raycast(glm::vec3 start,glm::vec3 end,float radius) const {
+    return traceSegment(start,end,radius,false);
+}
+bool SpatialWorld::intersectsSweep(glm::vec3 start,glm::vec3 end,float radius) const {
+    return traceSegment(start,end,radius,true).hit;
+}
+SpatialHit SpatialWorld::traceSegment(glm::vec3 start,glm::vec3 end,float radius,bool anyHit) const {
     SpatialHit result;float length=glm::length(end-start);if(length<1e-8f || radius<0)return result;
     for(size_t i:candidates(glm::min(start,end)-glm::vec3(radius),glm::max(start,end)+glm::vec3(radius))) {
         const auto& tri=surfaces[i];float fraction=0;bool hit=false;glm::vec3 normal=tri.normal;
@@ -88,7 +94,10 @@ SpatialHit SpatialWorld::raycast(glm::vec3 start,glm::vec3 end,float radius) con
             if(distance<=radius+1e-5f){hit=true;if(distance>1e-6f)normal=(center-point)/distance;break;}
             fraction+=(distance-radius)/length;
         }
-        if(hit && (!result.hit || fraction<result.fraction)){result={true,fraction,glm::mix(start,end,fraction),normal,tri.objectId};}
+        if(hit && (!result.hit || fraction<result.fraction)) {
+            result={true,fraction,glm::mix(start,end,fraction),normal,tri.objectId};
+            if(anyHit) return result;
+        }
     }return result;
 }
 GroundSupport SpatialWorld::support(glm::vec3 feet,float above,float below,float radius) const {
@@ -114,7 +123,8 @@ bool SpatialWorld::actorClear(glm::vec3 feet,float radius,float height) const {
         if(distance<radius-.01f && !supportingFace(tri,feet,q))return false;
     }return true;
 }
-ActorMove SpatialWorld::moveActor(glm::vec3 feet,glm::vec3 movement,float radius,float height,bool grounded,float stepHeight) const {
+ActorMove SpatialWorld::moveActor(glm::vec3 feet,glm::vec3 movement,float radius,float height,bool grounded,
+                                  float stepHeight,std::optional<float> levelFloor) const {
     ActorMove result{feet,grounded,false};int steps=std::max(1,int(std::ceil(glm::length(movement)/std::max(.04f,radius*.4f))));steps=std::min(steps,512);auto delta=movement/float(steps);
     for(int step=0;step<steps;++step) {
         auto previous=result.position,next=previous+delta;bool floor=false;
@@ -123,16 +133,42 @@ ActorMove SpatialWorld::moveActor(glm::vec3 feet,glm::vec3 movement,float radius
             auto ground=support(next,above,result.grounded?stepHeight+.08f:skin,radius);
             if(ground.hit && (result.grounded || next.y<=ground.height+skin)){next.y=ground.height+skin;floor=true;}
         }
-        for(int iteration=0;iteration<5;++iteration) {
+        const bool onPlane=levelFloor && floor && std::abs(next.y-*levelFloor-skin)<.001f;
+        constexpr int contactIterations=5;
+        for(int iteration=0;iteration<contactIterations;++iteration) {
             bool resolved=false;
             for(size_t i:candidates(next-glm::vec3(radius,0,radius),next+glm::vec3(radius,height,radius))) {
                 const auto& tri=surfaces[i];glm::vec3 p,q;float distance=capsuleDistance(next+glm::vec3(0,radius,0),next+glm::vec3(0,height-radius,0),tri,p,q);
                 if(distance>=radius-skin*.1f || supportingFace(tri,next,q))continue;
                 auto normal=distance>1e-6f?(p-q)/distance:tri.normal;
                 if(glm::dot(normal,(previous+glm::vec3(0,height*.5f,0))-q)<0)normal=-normal;
-                next+=normal*(radius-distance+skin);resolved=true;if(normal.y<-.5f)result.ceiling=true;
+                // Opposing facets at the spire base can repeatedly drive the capsule
+                // into the floor. Keep wall slides horizontal, including during jumps.
+                // Use the contact tolerance instead of a full skin in narrow gaps.
+                const bool wall=levelFloor && (onPlane || std::abs(tri.normal.y)<slopeCos);
+                const float separation=radius-distance+(wall ? skin*.1f : skin);
+                auto correction=normal*separation;
+                if (levelFloor && (wall || next.y+correction.y<*levelFloor+skin)) {
+                    // A low overhang can stop a roll-jump. Resolve any clearance
+                    // left after the allowed vertical correction along the floor.
+                    const glm::vec3 lateral(normal.x,0,normal.z);
+                    const float strength=glm::dot(lateral,lateral);
+                    if (strength<.1f) {
+                        next=previous;
+                        resolved=false;
+                        break;
+                    }
+                    const float dy=wall ? 0.f : *levelFloor+skin-next.y;
+                    correction=lateral*((separation-normal.y*dy)/strength);
+                    correction.y=dy;
+                }
+                next+=correction;
+                resolved=true;
+                if(correction.y<0 && normal.y<-.5f)result.ceiling=true;
             }
             if(!resolved)break;
+            // If a corner has no space for the capsule, reject only this substep.
+            if (onPlane && iteration+1==contactIterations && !actorClear(next,radius,height)) next=previous;
         }
         if(delta.y<=0){auto ground=support(next,.04f,.09f,radius);floor=ground.hit && std::abs(next.y-ground.height)<.095f;}
         result.position=next;result.grounded=floor;
@@ -169,6 +205,9 @@ glm::vec3 SpatialWorld::nextWaypoint(glm::vec3 from,glm::vec3 target,float radiu
     // per-actor attachment checks still test its actual supported, clear segment.
     if(!targetCached || glm::length(target-cachedTarget)>.35f || radius!=cachedRadius) {
         targetCached=true;cachedTarget=target;cachedRadius=radius;targetCosts.assign(count,infinity);targetNext.assign(count,-1);
+        // Every canTraverse test samples its endpoint. If the projected target
+        // is blocked, no node can attach. Keep the empty field for cache hits.
+        if(!isWalkable(target,radius))return from;
         auto candidates=nearest(target);size_t accepted=0;
         for(size_t index:candidates) {
             if(accepted>=4)break;

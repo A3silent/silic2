@@ -1,0 +1,511 @@
+{
+  "fixed_step_hz": 30,
+  "seed_42": {
+    "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+    "seed": 42,
+    "synthetic_input": true,
+    "repeat_identical": true,
+    "flow": {
+      "checks": 30,
+      "resize_sequence": [
+        [
+          1280,
+          720
+        ],
+        [
+          800,
+          600
+        ],
+        [
+          1280,
+          720
+        ],
+        [
+          800,
+          600
+        ]
+      ],
+      "deaths": [
+        "enemy_contact",
+        "enemy_contact",
+        "enemy_contact"
+      ]
+    },
+    "device_timeline": {
+      "matched_spatial_events": 93,
+      "clips": {
+        "censer_open": 28,
+        "censer_break": 24,
+        "crystal_ray_fold": 23,
+        "ray_sweep": 13,
+        "crystal_hound_brace": 2,
+        "hound_dash": 2,
+        "censer_burst": 1
+      },
+      "ambience_recovery_seconds": []
+    },
+    "crystal-center": {
+      "run_time": 208.8,
+      "kills": 186,
+      "shots_fired": 3368,
+      "shots_hit": 2516,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 80.0,
+        "censer_burst": 20.0
+      },
+      "observer": false,
+      "peak_overrun": 36,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 43,
+        "sentry": 12,
+        "veil_ray": 88,
+        "hanging_censer": 30
+      },
+      "interrupts": 9,
+      "warning_frames_30hz": {
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "veil_ray": [
+          25,
+          25
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      }
+    },
+    "crystal-outer": {
+      "run_time": 221.267,
+      "kills": 204,
+      "shots_fired": 3948,
+      "shots_hit": 2868,
+      "reason": "player_died",
+      "fatal_source": "censer_burst",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 60.0,
+        "censer_burst": 40.0
+      },
+      "observer": false,
+      "peak_overrun": 41,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 45,
+        "sentry": 10,
+        "veil_ray": 110,
+        "hanging_censer": 31
+      },
+      "interrupts": 5,
+      "warning_frames_30hz": {
+        "veil_ray": [
+          25,
+          26
+        ],
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      }
+    },
+    "crystal-ads": {
+      "run_time": 199.767,
+      "kills": 165,
+      "shots_fired": 3130,
+      "shots_hit": 2284,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 100.0,
+        "censer_burst": 0.0
+      },
+      "observer": false,
+      "peak_overrun": 38,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 38,
+        "sentry": 11,
+        "veil_ray": 73,
+        "hanging_censer": 33
+      },
+      "interrupts": 24,
+      "warning_frames_30hz": {
+        "veil_ray": [
+          25,
+          26
+        ],
+        "fork_hound": [
+          21,
+          21
+        ],
+        "hanging_censer": [
+          36,
+          36
+        ]
+      }
+    },
+    "crystal-horde": {
+      "run_time": 212.033,
+      "kills": 192,
+      "shots_fired": 3464,
+      "shots_hit": 2617,
+      "reason": "quit",
+      "fatal_source": "unknown",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 0.0
+      },
+      "observer": true,
+      "peak_overrun": 37,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 44,
+        "sentry": 12,
+        "veil_ray": 93,
+        "hanging_censer": 29
+      },
+      "interrupts": 6,
+      "warning_frames_30hz": {
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "veil_ray": [
+          25,
+          26
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      },
+      "at_210s": {
+        "live": 37,
+        "within_24m": 23,
+        "occupied_octants": 8,
+        "by_type": {
+          "chaser": 0,
+          "sentry": 2,
+          "fork_hound": 11,
+          "veil_ray": 14,
+          "hanging_censer": 10
+        }
+      }
+    }
+  },
+  "seed_867": {
+    "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+    "seed": 867,
+    "synthetic_input": true,
+    "repeat_identical": null,
+    "crystal-center": {
+      "run_time": 202.7,
+      "kills": 175,
+      "shots_fired": 3201,
+      "shots_hit": 2346,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 15.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 50.0,
+        "censer_burst": 35.0
+      },
+      "observer": false,
+      "peak_overrun": 32,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 39,
+        "sentry": 12,
+        "veil_ray": 77,
+        "hanging_censer": 28
+      },
+      "interrupts": 9,
+      "warning_frames_30hz": {
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "veil_ray": [
+          25,
+          26
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      }
+    },
+    "crystal-outer": {
+      "run_time": 214.967,
+      "kills": 195,
+      "shots_fired": 3794,
+      "shots_hit": 2706,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 35.0,
+        "censer_burst": 65.0
+      },
+      "observer": false,
+      "peak_overrun": 39,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 46,
+        "sentry": 11,
+        "veil_ray": 96,
+        "hanging_censer": 31
+      },
+      "interrupts": 4,
+      "warning_frames_30hz": {
+        "veil_ray": [
+          25,
+          25
+        ],
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      }
+    },
+    "crystal-ads": {
+      "run_time": 197.4,
+      "kills": 165,
+      "shots_fired": 3083,
+      "shots_hit": 2217,
+      "reason": "player_died",
+      "fatal_source": "ray_sweep",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 85.0,
+        "censer_burst": 15.0
+      },
+      "observer": false,
+      "peak_overrun": 35,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 37,
+        "sentry": 11,
+        "veil_ray": 71,
+        "hanging_censer": 33
+      },
+      "interrupts": 20,
+      "warning_frames_30hz": {
+        "veil_ray": [
+          25,
+          26
+        ],
+        "fork_hound": [
+          21,
+          21
+        ],
+        "hanging_censer": [
+          36,
+          36
+        ]
+      }
+    },
+    "crystal-horde": {
+      "run_time": 212.033,
+      "kills": 184,
+      "shots_fired": 3478,
+      "shots_hit": 2618,
+      "reason": "quit",
+      "fatal_source": "unknown",
+      "damage_by_source": {
+        "enemy_contact": 0.0,
+        "enemy_projectile": 0.0,
+        "environment": 0.0,
+        "self_damage": 0.0,
+        "unknown": 0.0,
+        "hound_dash": 0.0,
+        "ray_sweep": 0.0,
+        "censer_burst": 0.0
+      },
+      "observer": true,
+      "peak_overrun": 41,
+      "spawned": {
+        "chaser": 48,
+        "fork_hound": 45,
+        "sentry": 12,
+        "veil_ray": 89,
+        "hanging_censer": 29
+      },
+      "interrupts": 10,
+      "warning_frames_30hz": {
+        "hanging_censer": [
+          36,
+          36
+        ],
+        "veil_ray": [
+          25,
+          25
+        ],
+        "fork_hound": [
+          21,
+          21
+        ]
+      },
+      "at_210s": {
+        "live": 38,
+        "within_24m": 22,
+        "occupied_octants": 8,
+        "by_type": {
+          "chaser": 0,
+          "sentry": 3,
+          "fork_hound": 10,
+          "veil_ray": 15,
+          "hanging_censer": 10
+        }
+      }
+    }
+  },
+  "unpacked_replay": {
+    "rc-flow": {
+      "matched_frames_including_scene": 30,
+      "different_frames": [],
+      "identical_logs": [
+        "combat-events.jsonl",
+        "rc-flow.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "crystal-center": {
+      "matched_frames_including_scene": 4,
+      "different_frames": [],
+      "identical_logs": [
+        "combat-events.jsonl",
+        "crystal-center.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "crystal-outer": {
+      "matched_frames_including_scene": 4,
+      "different_frames": [],
+      "identical_logs": [
+        "combat-events.jsonl",
+        "crystal-outer.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "crystal-ads": {
+      "matched_frames_including_scene": 8,
+      "different_frames": [],
+      "identical_logs": [
+        "combat-events.jsonl",
+        "crystal-ads.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "crystal-horde": {
+      "matched_frames_including_scene": 20,
+      "different_frames": [],
+      "identical_logs": [
+        "combat-events.jsonl",
+        "crystal-horde.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "ascension-flow": {
+      "matched_frames_including_scene": 50,
+      "different_frames": [],
+      "identical_logs": [
+        "ascension-events.jsonl",
+        "ascension-flow.jsonl",
+        "combat-events.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "ascension-needler": {
+      "matched_frames_including_scene": 52,
+      "different_frames": [],
+      "identical_logs": [
+        "ascension-events.jsonl",
+        "ascension-needler.jsonl",
+        "combat-events.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "ascension-scatter": {
+      "matched_frames_including_scene": 44,
+      "different_frames": [],
+      "identical_logs": [
+        "ascension-events.jsonl",
+        "ascension-scatter.jsonl",
+        "combat-events.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "ascension-rail": {
+      "matched_frames_including_scene": 46,
+      "different_frames": [],
+      "identical_logs": [
+        "ascension-events.jsonl",
+        "ascension-rail.jsonl",
+        "combat-events.jsonl",
+        "runs.jsonl"
+      ]
+    },
+    "ascension-horde": {
+      "matched_frames_including_scene": 60,
+      "different_frames": [],
+      "identical_logs": [
+        "ascension-events.jsonl",
+        "ascension-horde.jsonl",
+        "combat-events.jsonl",
+        "runs.jsonl"
+      ]
+    }
+  }
+}

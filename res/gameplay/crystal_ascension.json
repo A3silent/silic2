@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "xp": [20, 130, 350, 650, 1030, 1490],
+  "seconds": [18, 48, 81, 118, 158, 202],
+  "killXp": 10, "shardXp": 2,
+  "startCharge": 12, "maxCharge": 24,
+  "shardLife": 10, "pickupRadius": 1.2, "slideRadius": 2.4,
+  "flowPerShard": 5, "flowGrace": 2, "flowDecay": 12, "flowHaste": 0.8,
+  "effects": {
+    "heavyDamage": 1.55, "heavyPush": 1.8, "heavyRate": 0.80,
+    "splitDamage": 0.45,
+    "shockRadius": 3.8, "shockWindow": 0.4, "shockThreshold": 6, "shockDamage": 3,
+    "loaderCount": 5, "jumpWindow": 1.5,
+    "heatTime": 2.8, "warningTime": 0.7, "redlineRate": 1.55, "redlineSpread": 0.024,
+    "burnDamage": 4, "coldTime": 1.5, "coldPush": 1.7,
+    "bloodRadius": 0.7, "bloodCount": 5, "heal": 3, "lastHp": 0.35,
+    "markTime": 5, "pullRadius": 6, "pullDistance": 2.5,
+    "eclipseRadius": 62, "eclipseDamage": 1.5
+  },
+  "emitters": [
+    {
+      "id": "needler", "name": "NEEDLER", "tags": ["Projectile", "Movement", "Heat"],
+      "primaryText": "TRACK WITH RAPID FIRE", "specialText": "FAN + RECOIL",
+      "cost": 6, "cycle": 6, "impulse": 2.5,
+      "primary": {"damage": 1, "count": 1, "pierce": 0, "speed": 195, "spread": 0, "push": 0, "windup": 0, "cooldown": 0.03},
+      "special": {"damage": 3, "count": 11, "pierce": 0, "speed": 175, "spread": 0.20, "push": 0.25, "windup": 0, "cooldown": 3.6}
+    },
+    {
+      "id": "scatter_cannon", "name": "SCATTER CANNON", "tags": ["Impact", "Movement", "Risk"],
+      "primaryText": "CLOSE RANGE BLAST", "specialText": "CHARGE A TIGHT BURST",
+      "cost": 5, "cycle": 3, "impulse": 0,
+      "primary": {"damage": 2, "count": 11, "pierce": 0, "speed": 185, "spread": 0.122, "push": 0.16, "windup": 0, "cooldown": 0.38},
+      "special": {"damage": 4, "count": 7, "pierce": 2, "speed": 315, "spread": 0.018, "push": 0.24, "windup": 0.26, "cooldown": 3.2}
+    },
+    {
+      "id": "rail_lance", "name": "RAIL LANCE", "tags": ["Projectile", "Impact", "Void"],
+      "primaryText": "HOLD TO PIERCE", "specialText": "DASH LEFT OR RIGHT",
+      "cost": 4, "cycle": 2, "impulse": 5,
+      "primary": {"damage": 17, "count": 1, "pierce": 3, "speed": 680, "spread": 0, "push": 0.62, "windup": 0.38, "cooldown": 0.12},
+      "special": {"damage": 0, "count": 0, "pierce": 0, "speed": 0, "spread": 0, "push": 0, "windup": 0, "cooldown": 2.6}
+    }
+  ],
+  "cards": [
+    {
+      "id": "ricochet", "name": "RICOCHET", "rarity": "common", "weight": 100,
+      "tags": ["Projectile", "Impact"], "requiresAny": ["Projectile", "Impact"], "conflicts": [], "maxLevel": 1, "core": true,
+      "description": ["BOUNCE ONCE OFF", "WALL OR FLOOR", "TOWARD A FOE"]
+    },
+    {
+      "id": "split_core", "name": "SPLIT CORE", "rarity": "rare", "weight": 78,
+      "tags": ["Projectile", "Impact"], "requiresAny": ["Projectile", "Impact"], "conflicts": [], "maxLevel": 1, "core": true,
+      "description": ["PIERCE A TARGET", "SPLIT INTO 2 MORE", "AT 45% POWER"]
+    },
+    {
+      "id": "heavy_chamber", "name": "HEAVY CHAMBER", "rarity": "common", "weight": 94,
+      "tags": ["Projectile", "Impact"], "requiresAny": ["Projectile", "Impact"], "conflicts": [], "maxLevel": 2, "core": true,
+      "description": ["HIT 55% HARDER", "MORE KNOCKBACK", "20% SLOWER FIRE"]
+    },
+    {
+      "id": "aftershock", "name": "AFTERSHOCK", "rarity": "rare", "weight": 82,
+      "tags": ["Impact", "Heat"], "requiresAny": ["Impact", "Heat"], "conflicts": [], "maxLevel": 2, "core": true,
+      "description": ["6 DAMAGE IN A BURST", "SENDS A SHOCKWAVE", "3 DAMAGE PER LEVEL"]
+    },
+    {
+      "id": "slide_loader", "name": "SLIDE LOADER", "rarity": "common", "weight": 96,
+      "tags": ["Movement"], "requiresAny": ["Movement", "Void"], "conflicts": [], "maxLevel": 1, "core": false,
+      "description": ["SLIDE OR ROLL FOR", "5 SHARDS TO RESET", "SPECIAL COOLDOWN"]
+    },
+    {
+      "id": "airborne_circuit", "name": "AIRBORNE CIRCUIT", "rarity": "rare", "weight": 70,
+      "tags": ["Movement", "Void"], "requiresAny": ["Movement", "Void"], "conflicts": [], "maxLevel": 1, "core": false,
+      "description": ["KILL IN THE AIR", "JUMP AGAIN IN 1.5S", "ONCE PER LEAP"]
+    },
+    {
+      "id": "redline", "name": "REDLINE", "rarity": "epic", "weight": 62,
+      "tags": ["Heat", "Risk", "Projectile"], "requiresAny": ["Heat", "Risk", "Projectile"], "conflicts": ["cold_start"], "maxLevel": 1, "core": false,
+      "description": ["HOLD FOR FASTER FIRE", "AND MORE SPREAD", "AT MAX HEAT LOSE HP"]
+    },
+    {
+      "id": "cold_start", "name": "COLD START", "rarity": "common", "weight": 90,
+      "tags": ["Impact", "Heat"], "requiresAny": ["Impact", "Heat"], "conflicts": [], "maxLevel": 1, "core": false,
+      "description": ["REST FOR 1.5S", "YOUR NEXT SHOT", "PUSHES FOES BACK"]
+    },
+    {
+      "id": "blood_pickup", "name": "BLOOD PICKUP", "rarity": "rare", "weight": 80,
+      "tags": ["Risk", "Movement"], "requiresAny": [], "conflicts": [], "maxLevel": 2, "core": false,
+      "description": ["5 SHARDS HEAL 3 HP", "PER LEVEL", "30% LESS REACH"]
+    },
+    {
+      "id": "last_chamber", "name": "LAST CHAMBER", "rarity": "rare", "weight": 76,
+      "tags": ["Risk", "Projectile"], "requiresAny": ["Risk", "Projectile"], "conflicts": [], "maxLevel": 1, "core": false,
+      "description": ["AT 35% HP OR LESS", "EACH CYCLE ENDS", "WITH +2 PIERCE"]
+    },
+    {
+      "id": "void_mark", "name": "VOID MARK", "rarity": "epic", "weight": 65,
+      "tags": ["Void", "Impact", "Projectile"], "requiresAny": [], "conflicts": [], "maxLevel": 1, "core": true,
+      "description": ["HITS MARK FOR 5S", "KILL A MARK TO", "PULL NEARBY FOES IN"]
+    },
+    {
+      "id": "eclipse", "name": "ECLIPSE", "rarity": "epic", "weight": 58,
+      "tags": ["Void", "Risk", "Movement"], "requiresAny": [], "conflicts": [], "maxLevel": 1, "core": false,
+      "description": ["IN THE OUTER RING", "+50% DAMAGE", "LOSE RADAR"]
+    }
+  ]
+}

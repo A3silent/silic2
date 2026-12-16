@@ -12,6 +12,7 @@ namespace silic2 {
 
 struct RunStatsSnapshot {
     bool syntheticInput = false;
+    bool ascension = false;
     std::string acceptanceMode;
     std::string contentVersion = "two-minute-sample-v1";
     uint64_t seed = 0;
@@ -30,6 +31,8 @@ struct RunStatsSnapshot {
     int damageEvents = 0;
     int blockedDamageEvents = 0;
     float damageTaken = 0.0f;
+    float healingReceived = 0.0f;
+    int hatchlingsSpawned = 0;
     int roomsCleared = 0;
     EnemyType lastKilledEnemy = EnemyType::Unknown;
     DamageSource lastDamageSource = DamageSource::Unknown;
@@ -50,9 +53,15 @@ public:
     bool endRun(RunEndReason reason);
 
     void tick(float dt, bool simulationActive);
+    // Crystal's director and progression use double totals of the same dt.
+    // Keep the snapshot and other modes on their existing float interface.
+    void setCrystalClock(bool enabled);
     void setExecutionContext(bool synthetic, const std::string& mode) { data.syntheticInput=synthetic; data.acceptanceMode=mode; }
     void setContentVersion(const std::string& version) { data.contentVersion=version; }
+    void setAscension(bool enabled) { data.ascension=enabled; }
     void recordKill(EnemyType type);
+    void recordHealing(float amount);
+    void recordHatch();
     void recordDamage(float actualAmount, DamageSource source, bool startsNewEvent = true);
     void recordShot();
     void recordHit();
@@ -73,10 +82,16 @@ public:
     std::string formatRunResult() const;
 
 private:
+    struct CrystalTotals {
+        double runTime=0, roomTime=0, distanceTravelled=0, slidingTime=0;
+    };
+    void accumulate(float& value, double& total, float increment);
     RunStatsSnapshot data;
     std::string roomId;
     bool runActive = false;
     bool roomActive = false;
+    bool crystalClock = false;
+    CrystalTotals totals;
 };
 
 } // namespace silic2

@@ -13,7 +13,119 @@ using silic2::RunStats;
 using silic2::test::require;
 using silic2::test::requireNear;
 
+namespace {
+void crystalLongRuns() {
+    for (bool ascension : {false, true}) {
+        for (int hz : {30, 60, 120, 144, 360}) {
+            RunStats stats;
+            stats.beginRun(42, 1);
+            stats.beginRoom("crystal");
+            stats.setCrystalClock(true);
+            stats.setAscension(ascension);
+            const float dt = 1.f / hz;
+            const float distance = 7.5f * dt;
+            const int frames = hz * 3600;
+            for (int i = 0; i < frames; ++i) {
+                stats.tick(dt, true);
+                stats.recordMovement(distance, i % 4 ? MovementState::Other : MovementState::Sliding, dt);
+            }
+            const auto& s = stats.snapshot();
+            const auto projected = static_cast<float>(double(dt) * frames);
+            require(s.runTime == projected && s.roomTime == projected,
+                    "one hour of Crystal time must match the director's accumulated input deltas");
+            requireNear(s.runTime, 3600.f, .0003f, "one hour should remain within one float step");
+            require(s.distanceTravelled == static_cast<float>(double(distance) * frames) &&
+                    s.slidingTime == static_cast<float>(double(dt) * (frames / 4)),
+                    "long Crystal runs lost movement or sliding increments");
+            const auto result = silic2::SimpleJson::parse(stats.formatRunResult());
+            require(result.getNumber("run_time") == 3600 && result.getNumber("room_time") == 3600,
+                    "the original three-decimal JSON clock must report the simulated hour");
+        }
+    }
+}
+
+void crystalClockLifecycle() {
+    RunStats stats;
+    stats.setCrystalClock(true);
+    stats.beginRun(42, 1);
+    stats.beginRoom("first");
+    const float steps[] = {.033f, .00641f, .0017f, .049f, .004f, .016f};
+    double elapsed = 0, distance = 0, sliding = 0;
+    for (int i = 0; i < 180000; ++i) {
+        const float dt = steps[i % 6];
+        const bool running = i % 17 != 0;
+        if (i % 1000 == 0) stats.setCrystalClock(true);
+        stats.tick(dt, running);
+        if (!running) continue;
+        const float stride = (i % 3 + 1.f) * dt;
+        const bool slide = i % 5 == 0;
+        stats.recordMovement(stride, slide ? MovementState::Sliding : MovementState::Other, dt);
+        elapsed += dt;
+        distance += stride;
+        if (slide) sliding += dt;
+    }
+    const auto& s = stats.snapshot();
+    for (float invalid : {0.f, -1.f, std::numeric_limits<float>::infinity(),
+                          std::numeric_limits<float>::quiet_NaN()}) {
+        stats.tick(invalid, true);
+        stats.recordMovement(invalid, MovementState::Sliding, invalid);
+    }
+    require(s.runTime == float(elapsed) && s.roomTime == float(elapsed) &&
+            s.distanceTravelled == float(distance) && s.slidingTime == float(sliding),
+            "variable frame steps, pauses or repeated clock setup lost Crystal precision");
+    require(stats.endRoom(RoomResult::Cleared), "could not close the first timed room");
+    stats.tick(.125f, true);
+    require(s.roomTime == float(elapsed) && s.runTime == float(elapsed + .125),
+            "the room clock advanced between rooms");
+    require(stats.beginRoom("second") && s.roomTime == 0, "the new room retained old time");
+    stats.tick(.25f, true);
+    require(s.roomTime == .25f && s.runTime == float(elapsed + .375),
+            "the new room must reset only its own accumulator");
+    stats.recordMovement(.5f, MovementState::Other, 0);
+    require(s.distanceTravelled == float(distance + .5) && s.slidingTime == float(sliding),
+            "an instantaneous movement should add distance without adding time");
+    stats.endRun(RunEndReason::Restarted);
+    stats.tick(30.f, true);
+    require(s.runTime == float(elapsed + .375), "the clock advanced after the run ended");
+    stats.beginRun(42, 2);
+    stats.beginRoom("first");
+    stats.tick(.125f, true);
+    stats.recordMovement(.75f, MovementState::Sliding, .125f);
+    require(s.runTime == .125f && s.roomTime == .125f && s.distanceTravelled == .75f &&
+            s.slidingTime == .125f, "a restart retained an internal Crystal total");
+}
+
+void legacyClock() {
+    RunStats stats;
+    for (int round = 0; round < 2; ++round) {
+        stats.beginRun(42, round + 1);
+        stats.beginRoom("legacy");
+        stats.setContentVersion("open-crystal-survival-v1");
+        if (round) stats.setCrystalClock(false);
+        const float dt = 1.f / 144;
+        float expected = 0;
+        for (int i = 0; i < 144 * 210; ++i) {
+            stats.tick(dt, true);
+            stats.recordMovement(dt, MovementState::Sliding, dt);
+            expected += dt;
+        }
+        const auto& s = stats.snapshot();
+        require(s.runTime == expected && s.roomTime == expected &&
+                s.distanceTravelled == expected && s.slidingTime == expected,
+                "non-Crystal callers must retain sequential float arithmetic");
+        stats.setCrystalClock(true);
+        stats.tick(.25f, true);
+        require(s.runTime == expected + .25f && s.roomTime == expected + .25f,
+                "enabling a precise clock must preserve the current elapsed time");
+        stats.endRun(RunEndReason::Quit);
+    }
+}
+} // namespace
+
 void runRunStatsTests() {
+    crystalLongRuns();
+    crystalClockLifecycle();
+    legacyClock();
     RunStats stats;
     require(stats.beginRun(42, 1), "could not begin run");
     require(!stats.beginRun(43, 2), "second active run was accepted");

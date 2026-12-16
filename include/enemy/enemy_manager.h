@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <string_view>
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include "enemy/enemy.h"
@@ -11,6 +12,7 @@
 namespace silic2 {
 
 class Shader;
+struct ShardView;
 
 class EnemyManager {
 public:
@@ -18,6 +20,10 @@ public:
         bool hit = false;
         bool killed = false;
         EnemyType enemyType = EnemyType::Unknown;
+        uint32_t id = 0;
+        glm::vec3 position{}, center{};
+        int damage = 0;
+        float fraction = 0;
     };
 
     EnemyManager();
@@ -30,8 +36,14 @@ public:
     void spawnFromMap(const Map& map);
 
     bool spawn(EnemyType type,const glm::vec3& position);
+    // Only the explicit Crystal stress replay may add the eight load-test actors.
+    bool spawnCrystalStressChaser(std::string_view acceptanceMode,const glm::vec3& position);
     void setArenaEnabled(bool enabled);
     void setArenaDefinition(std::shared_ptr<const ArenaDefinition> definition);
+    void setAscension(bool enabled);
+    void setPlayerFacing(glm::vec3 direction);
+    // A hint for the next brood only. Pickups and their lifetime stay in Ascension.
+    void setShardSites(const std::vector<ShardView>& shards);
     void setPressureStage(unsigned stage) { pressureStage=std::min(stage,4u); }
     size_t count(EnemyType type) const;
     const std::vector<EnemyAction>& actions() const { return pendingActions; }
@@ -44,7 +56,12 @@ public:
                 const std::vector<MapRenderer::LightData>& lights);
 
     // Tests the swept bullet segment and reports the single affected enemy.
-    BulletHitResult checkBulletHit(const glm::vec3& prevPos, const glm::vec3& pos, int damage,float maxFraction=2);
+    BulletHitResult checkBulletHit(const glm::vec3& prevPos, const glm::vec3& pos, int damage,float maxFraction=2,
+                                   const uint32_t* ignored=nullptr,size_t ignoredCount=0);
+    // Area effects neither pierce cover nor count as precise weak-point hits.
+    // The caller checks visibility before selecting an enemy by ID.
+    BulletHitResult damageEnemy(uint32_t id,int damage);
+    bool displaceEnemy(uint32_t id,glm::vec3 displacement,const Map* map);
 
     // Returns total contact damage per second from all touching enemies
     float getContactDps(const glm::vec3& playerPos) const;
@@ -73,13 +90,25 @@ private:
     uint32_t lastHeavyId=0;
     glm::vec3 lastPlayer{}, filteredVelocity{};
     bool havePlayer=false;
+    // Late Crystal volleys occasionally intercept sustained movement. Keep the
+    // cadence shared across the group so concurrent censers cannot all lead.
+    glm::vec3 sustainedVelocity{};
+    unsigned lateCenserWindups=0;
+    float interceptCooldown=0;
     bool arenaEnabled=false;
+    bool ascensionActive=false;
+    glm::vec3 playerFacing{0,0,-1};
+    float ascensionCooldown=0, biteCooldown=0, crossingCooldown=0;
+    bool anchorIntroduced=false, harrierIntroduced=false;
     std::shared_ptr<const ArenaDefinition> arenaDefinition;
     std::vector<EnemyAction> pendingActions;
 
     void setupBoxMesh();
+    void addEnemy(EnemyType type,const glm::vec3& position,int hp);
+    void hatchPairs(glm::vec3 player);
     void removeDeadEnemies();
 
+    static constexpr int ChaserHp = 6;
     static constexpr float CONTACT_DPS = 20.0f; // HP/s per touching enemy
 };
 

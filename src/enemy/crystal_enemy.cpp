@@ -70,13 +70,22 @@ bool fitsFlyingBody(V root,V forward,EnemyType type,const ArenaDefinition* arena
            insideFlightFootprint(root-nose,arena,.12f,true) && insideFlightFootprint(root+nose,arena,.12f,true);
 }
 
-bool clearFlyingBody(V start,V end,V forward,EnemyType type,const Map* map) {
+// A veil ray can consider many strips in one tick. Wings and warnings
+// only need to know whether anything intersects each proposed sweep.
+bool clearRayPath(V from,V to,const Map* map,float radius=0) {
+    if(map && map->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival) {
+        if(const auto world=map->getSpatialWorld()) return !world->intersectsSweep(from,to,radius);
+    }
+    return enemyGeometry::clear(from,to,map,radius);
+}
+bool clearFlightSweep(V start,V end,V forward,EnemyType type,const Map* map) {
     using namespace crystalCombat;
     if(!map) return true;
     const float scale=bodyScale(type);
     const V right=side(forward);
     auto sweep=[&](V local,float radius) {
         V offset=(local.x*right+up(local.y)+local.z*forward)*scale;
+        if(type==EnemyType::VeilRay) return clearRayPath(start+offset,end+offset,map,radius*scale);
         return enemyGeometry::clear(start+offset,end+offset,map,radius*scale);
     };
     if(type==EnemyType::VeilRay) {
@@ -84,8 +93,8 @@ bool clearFlyingBody(V start,V end,V forward,EnemyType type,const Map* map) {
         // the thin wings front-to-back at their actual spans and thicknesses.
         // A solid crossing the spine's center also blocks its finite-radius sweep.
         if(glm::dot(end-start,end-start)>36.f &&
-           !enemyGeometry::clear(start+up(.33f*scale),end+up(.33f*scale),map)) return false;
-        if(enemyGeometry::clear(start+up(RaySize.y*.5f),end+up(RaySize.y*.5f),map,RaySize.x*.52f)) return true;
+           !clearRayPath(start+up(.33f*scale),end+up(.33f*scale),map)) return false;
+        if(clearRayPath(start+up(RaySize.y*.5f),end+up(RaySize.y*.5f),map,RaySize.x*.52f)) return true;
         for(float sign:{-1.f,1.f}) {
             if(!sweep({sign*.44f,.29f,-.06f},.24f) || !sweep({sign*.91f,.27f,-.12f},.24f) ||
                !sweep({sign*1.35f,.22f,-.22f},.21f) || !sweep({sign*1.63f,.16f,-.34f},.13f)) return false;
@@ -102,6 +111,25 @@ bool clearFlyingBody(V start,V end,V forward,EnemyType type,const Map* map) {
     }
     return true;
 }
+// A short probe catches the end of a grazing sweep, or a turn in place.
+// Zero-length rays are empty. Skip the extra triangle queries away from cover.
+bool clearFlightPose(V root,V forward,EnemyType type,const Map* map) {
+    if(!map || map->getArenaLayout().encounterProfile!=EncounterProfile::CrystalSurvival ||
+       !map->getSpatialWorld()) return true;
+    const auto& layout=map->getArenaLayout();
+    const float radius=type==EnemyType::VeilRay ? crystalCombat::RaySize.x*.55f : crystalCombat::CenserSize.x*.55f;
+    if(layout.hasFloor && root.y>layout.floorY+.01f &&
+       layout.obstacles.size()+1==map->getCollisionBrushes().size() &&
+       std::none_of(layout.obstacles.begin(),layout.obstacles.end(),[&](const auto& obstacle) {
+           return root.x+radius>=obstacle.min.x && root.x-radius<=obstacle.max.x &&
+                  root.z+radius>=obstacle.min.z && root.z-radius<=obstacle.max.z;
+       })) return true;
+    return clearFlightSweep(root,root+up(.0001f),forward,type,map);
+}
+bool clearFlyingBody(V start,V end,V forward,EnemyType type,const Map* map) {
+    return clearFlightSweep(start,end,forward,type,map) && clearFlightPose(end,forward,type,map);
+}
+
 // Exact segment/ellipsoid in the creature's local frame. The first visible
 // surface owns the hit, so the far side of a shell cannot expose a weakpoint.
 bool ellipsoid(V from,V to,V center,V radii,float& t) {
@@ -120,6 +148,10 @@ glm::vec3 Enemy::getDimensions() const {
         case EnemyType::ForkHound:return crystalCombat::HoundSize;
         case EnemyType::VeilRay:return crystalCombat::RaySize;
         case EnemyType::HangingCenser:return crystalCombat::CenserSize;
+        case EnemyType::Spawner:return crystalCombat::SpawnerSize;
+        case EnemyType::Anchor:return crystalCombat::AnchorSize;
+        case EnemyType::Harrier:return crystalCombat::HarrierSize;
+        case EnemyType::Hatchling:return crystalCombat::HatchlingSize;
         case EnemyType::Sentry:return {1.2f,1,1.2f};
         default:return {.6f,1.8f,.6f};
     }
@@ -128,7 +160,7 @@ glm::vec3 Enemy::getDimensions() const {
 bool Enemy::intersectShot(V start,V end,float& fraction,bool& gland) const {
     gland=false;
     if(!enemyGeometry::segment(start,end,getAABB(),fraction)) return false;
-    if(!crystalCombat::isCrystalEnemy(type)) return true;
+    if(!crystalCombat::isCrystalEnemy(type) && !isAscensionEnemy(type)) return true;
     const V forward=unit(flat(heading)), right=side(forward);
     auto local=[&](V p) {
         p-=position;
@@ -142,6 +174,22 @@ bool Enemy::intersectShot(V start,V end,float& fraction,bool& gland) const {
     };
     auto surface=[&](V c,V r,bool weak=false) { hitRegion(a,b,c,r,weak); };
     switch(type) {
+        case EnemyType::Spawner:
+            surface({0,1.23f,-.08f},{1.02f,1.22f,.91f});
+            surface({0,2.44f,-.16f},{.9f,.96f,.72f});
+            surface(crystalCombat::SpawnerCore,crystalCombat::SpawnerCoreRadii,phase==AttackPhase::Windup);
+            break;
+        case EnemyType::Anchor:
+            surface({0,1.38f,0},{.91f,1.4f,.91f});
+            surface({0,.43f,0},{1.25f,.43f,1.25f});
+            break;
+        case EnemyType::Harrier:
+            surface({0,.62f,0},{.56f,.61f,.85f});
+            for(float sign:{-1.f,1.f}) surface({.68f*sign,.69f,-.14f},{.42f,.24f,.55f});
+            break;
+        case EnemyType::Hatchling:
+            surface({0,.415f,0},{.4f,.415f,.4f});
+            break;
         case EnemyType::ForkHound:
             surface({0,.73f,0},{.52f,.49f,1.16f});
             surface({0,.90f,1.00f},{.34f,.32f,.40f});
@@ -200,6 +248,14 @@ bool Enemy::intersectShot(V start,V end,float& fraction,bool& gland) const {
 void Enemy::receiveShot(int amount,bool gland) {
     if(amount<=0 || isDead()) return;
     takeDamage(amount);
+    if(!isDead() && phase==AttackPhase::Windup &&
+       (type==EnemyType::Harrier || (type==EnemyType::Spawner && gland))) {
+        const int limit=type==EnemyType::Harrier ? crystalCombat::HarrierInterruptHits : crystalCombat::SpawnerCoreHits;
+        if(++glandHits==limit) {
+            setPhase(AttackPhase::Interrupted,crystalCombat::AscensionStagger);
+            reportInterrupt=true;
+        }
+    }
     if(!isDead() && gland && type==EnemyType::HangingCenser && phase==AttackPhase::Windup) {
         if(++glandHits==crystalCombat::GlandHitLimit) {
             interruptHeight=position.y;
@@ -207,6 +263,35 @@ void Enemy::receiveShot(int amount,bool gland) {
             reportInterrupt=true;
         }
     }
+}
+bool Enemy::displace(V displacement,const Map* map) {
+    if(isDead() || activePhase(phase) || phase==AttackPhase::Interrupted ||
+       type==EnemyType::Sentry || type==EnemyType::Anchor ||
+       (type==EnemyType::Harrier && phase==AttackPhase::Recovery)) return false;
+    displacement.y=0;
+    const float length=glm::length(displacement);
+    if(!std::isfinite(length) || length<.001f) return false;
+    if(length>3.f) displacement*=3.f/length;
+    const V size=getDimensions();
+    for(int attempt=0;attempt<4;++attempt,displacement*=.5f) {
+        const auto end=position+displacement;
+        if(type==EnemyType::VeilRay || type==EnemyType::HangingCenser) {
+            if(!fitsFlyingBody(end,heading,type,arenaDefinition.get()) ||
+               !clearFlyingBody(position,end,heading,type,map)) continue;
+        } else if(type==EnemyType::Harrier) {
+            if(!insideFlightFootprint(end,arenaDefinition.get(),size.x*.5f) ||
+               !clearHarrierPath(position,end,heading,map)) continue;
+        } else {
+            const float radius=size.x*.5f;
+            if(map && map->getSpatialWorld()) {
+                if(!map->getSpatialWorld()->canTraverse(position,end,radius,size.y)) continue;
+            } else if(!enemyGeometry::clear(position+up(size.y*.5f),end+up(size.y*.5f),map,radius)) continue;
+        }
+        position=end;
+        navigationRefresh=0;
+        return true;
+    }
+    return false;
 }
 void Enemy::setPhase(AttackPhase next,float duration) {
     phase=next;phaseTime=0;phaseLength=duration;
@@ -216,7 +301,11 @@ float Enemy::getPhaseProgress() const {
 }
 void Enemy::crystalEvent(EnemyAction::Kind kind,float damage) {
     const auto mouth=crystalCombat::CenserMouthOffset;
-    const V socket=type==EnemyType::HangingCenser ? position+up(mouth.y)+heading*mouth.z : getAABB().getCenter();
+    auto socket=type==EnemyType::HangingCenser ? position+up(mouth.y)+heading*mouth.z : getAABB().getCenter();
+    // At impact the harrier can be directly underneath the camera. Keep the
+    // incoming direction available to the damage indicator.
+    if(type==EnemyType::Harrier && kind==EnemyAction::Kind::Strike)
+        socket=sweepStart+up(crystalCombat::HarrierSize.y*.5f);
     pendingActions.push_back({kind,id,socket,heading,type,lockedTarget,damage});
 }
 
@@ -228,7 +317,8 @@ bool Enemy::flyToward(V target,float distance,const Map* map) {
     const float length=glm::length(delta);
     if(length<.001f) return true;
     const V desired=delta*(std::min(length,distance)/length);
-    const bool steering=type==EnemyType::VeilRay && !activePhase(phase);
+    // A ray retreat slides in the last clear pose until its next replan.
+    const bool steering=type==EnemyType::VeilRay && !activePhase(phase) && navigationRefresh>=0;
     auto tryMove=[&](V motion,V facing) {
         if(!fitsFlyingBody(position+motion,facing,type,arenaDefinition.get()) ||
            !clearFlyingBody(position,position+motion,facing,type,map)) return false;
@@ -255,7 +345,8 @@ void Enemy::driftCenser(float dt,V player,const Map* map) {
     using namespace crystalCombat;
     const V toPlayer=flat(player-position);
     const float distance=glm::length(toPlayer);
-    heading=unit(toPlayer,heading);
+    const V toward=unit(toPlayer,heading);
+    if(toward!=heading && clearFlightPose(position,toward,type,map)) heading=toward;
     V velocity=side(heading)*((id%2 ? 1.f : -1.f)*CenserOrbitSpeed);
     if(distance>CenserMaxRange) velocity=heading*CenserCruise;
     else if(distance<CenserMinRange) velocity=-heading*CenserDrift;
@@ -269,10 +360,33 @@ void Enemy::driftCenser(float dt,V player,const Map* map) {
 void Enemy::moveHound(V target,float dt,const Map* map) {
     using namespace crystalCombat;
     const float radius=.56f;
+    const auto floor=map ? enemyGeometry::crystalFloor(*map) : std::nullopt;
     if(arenaDefinition && !enemyGeometry::clear(position+up(.8f),target+up(.8f),map,radius)) {
         navigationRefresh-=dt;
-        if(navigationRefresh<=0 || glm::length(flat(navigationTarget-position))<.4f) {
-            navigationTarget=arenaDefinition->nextWaypoint(position,target,radius);
+        // A failed route returns the origin. It must also respect the retry
+        // interval, instead of triggering a full search every motion substep.
+        const float remaining=glm::length(flat(navigationTarget-position));
+        if(navigationRefresh<=0 || (remaining<.4f && (!floor || remaining>.01f))) {
+            const auto world=map ? map->getSpatialWorld() : nullptr;
+            if(floor && world && !world->isWalkable(position,radius)) {
+                // The graph assumes standing clearance. A shorter hound can
+                // move under a facet where no graph edge can start. Probe a
+                // short return to open ground with its actual motion solver.
+                const V ahead=unit(flat(target-position),heading);
+                const V lateral=side(ahead)*(id%2 ? 1.f : -1.f);
+                navigationTarget=position;
+                for(V path:{ahead,ahead+lateral,ahead-lateral,lateral,-lateral,
+                            lateral-ahead,-lateral-ahead,-ahead}) {
+                    const V exit=position+unit(path)*1.5f;
+                    if(!world->isWalkable(exit,radius)) continue;
+                    const auto retreat=world->moveActor(position,exit-position,radius,getDimensions().y,
+                                                        true,.3f,floor);
+                    if(retreat.grounded && glm::distance(retreat.position,exit)<.02f) {
+                        navigationTarget=exit;
+                        break;
+                    }
+                }
+            } else navigationTarget=arenaDefinition->nextWaypoint(position,target,radius);
             navigationRefresh=.2f;
         }
         target=navigationTarget;
@@ -284,7 +398,9 @@ void Enemy::moveHound(V target,float dt,const Map* map) {
     // Plant the feet to pivot instead of advancing away from a close waypoint.
     const float speed=HoundApproach*std::max(0.f,glm::dot(heading,course));
     const V desired=heading*std::min(speed*dt,glm::length(delta));
-    if(map && map->getSpatialWorld()) position=map->getSpatialWorld()->moveActor(position,desired,radius,getDimensions().y,true).position;
+    if(map && map->getSpatialWorld())
+        position=map->getSpatialWorld()->moveActor(position,desired,radius,getDimensions().y,true,
+                                                  .3f,floor).position;
     else position+=resolveHorizontalCollision(desired,map);
 }
 
@@ -309,6 +425,48 @@ V Enemy::findHoundEntry(V player,V forward,float flank,const Map* map) const {
     return target;
 }
 
+bool Enemy::takeHoundLane(float dt,V player,const Map* map) {
+    using namespace crystalCombat;
+    planCooldown-=dt;
+    if(followLane(dt,HoundApproach,map)) return true;
+    const auto offset=flat(position-player);
+    const float distance=glm::length(offset);
+    if(planCooldown>0 || (attackPermit && distance<=HoundMaxRange)) return false;
+    const bool guard=role==PackRole::Guard;
+    const auto across=side(unit(runnerVelocity,playerFacing));
+    const float flank=std::copysign(1.f,glm::dot(across,offset));
+    // A circling runner can outrun the outside arc indefinitely. Cut the
+    // bend toward its inside edge. A partner waits on the return shoulder.
+    const float ahead=std::clamp(distance/HoundApproach,.7f,3.25f);
+    const float sideSign=!guard && std::abs(runnerTurn)>.1f ? std::copysign(1.f,runnerTurn) : flank;
+    const auto goal=player+runnerOffset(guard ? -.7f : ahead)+across*(sideSign*7.5f);
+    if(!startLane(goal,HoundApproach,guard ? 1.1f : .85f,guard ? .6f : 0.f)) {
+        planCooldown=.4f;
+        return false;
+    }
+    planCooldown=guard ? 2.35f : .9f;
+    hasFlankTarget=false;
+    return followLane(dt,HoundApproach,map);
+}
+
+bool Enemy::chooseCrossing(V player,const Map* map) {
+    using namespace crystalCombat;
+    if(!crossingReady || role!=PackRole::Cut || glm::length(runnerVelocity)<3.5f) return false;
+    // Estimate the meeting point once, including the full warning and the
+    // run from the planted feet. A crossing gets no post-warning tracking.
+    V aim=player;
+    for(int i=0;i<3;++i)
+        aim=player+runnerOffset(HoundWindup+glm::length(flat(aim-position))/DashSpeed);
+    const auto delta=flat(aim-position);
+    const float distance=glm::length(delta);
+    if(distance<HoundMinRange || distance>DashLength ||
+       !enemyGeometry::clear(player+up(.65f),aim+up(.65f),map,.3f) ||
+       !enemyGeometry::clear(position+up(.8f),position+up(.8f)+delta*(DashLength/distance),map,.56f))
+        return false;
+    lockedTarget=aim;
+    return true;
+}
+
 void Enemy::approachCrystal(float dt,V player,const Map* map) {
     using namespace crystalCombat;
     approachTime+=dt;
@@ -317,6 +475,8 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
     const V forward=unit(toPlayer,heading), lateral=side(forward)*flank;
     const float ground=floorAt(arenaDefinition);
     if(type==EnemyType::ForkHound) {
+        if((role==PackRole::Cut || role==PackRole::Guard || lane.travel>0) &&
+           takeHoundLane(dt,player,map)) return;
         const bool inRange=distance>=HoundMinRange && distance<=HoundMaxRange;
         const bool clearLane=distance<=HoundMaxRange &&
             enemyGeometry::clear(position+up(.8f),position+up(.8f)+forward*DashLength,map,.56f);
@@ -324,6 +484,7 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
             hasFlankTarget=false;
             lockedDirection=heading;
             lockedTarget=player;
+            crossingDash=chooseCrossing(player,map);
             setPhase(AttackPhase::Windup,HoundWindup);
             crystalEvent(EnemyAction::Kind::Windup);
         } else {
@@ -331,6 +492,16 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
             // attack range. The minimum dash distance only gates the attack.
             const float orbitRadius=(HoundMinRange+HoundMaxRange)*.5f;
             V target=position+forward*(distance-orbitRadius)+lateral*3.5f+flat(playerVelocity)*.18f;
+            if(pressureStage>=4 && distance>HoundMaxRange && arenaDefinition &&
+               arenaDefinition->encounterProfile==EncounterProfile::CrystalSurvival) {
+                // Fan out on each hound's existing side at up to 45 degrees.
+                // Narrow the arc for a fleeing player so we still close in.
+                const float retreat=glm::dot(playerVelocity,forward);
+                const float width=std::clamp(2.f*(1.f-retreat/HoundApproach),0.f,1.f);
+                const V lane=position+unit(forward+lateral*width)*std::min(7.f,distance-HoundMinRange);
+                if(arenaDefinition->isWalkable(lane,.56f) &&
+                   enemyGeometry::clear(position+up(.8f),lane+up(.8f),map,.56f)) target=lane;
+            }
             if(distance<=HoundMaxRange) {
                 const float targetRange=glm::length(flat(houndFlankTarget-player));
                 if(targetRange<HoundMinRange || targetRange>HoundMaxRange ||
@@ -354,10 +525,32 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
         return;
     }
     if(type==EnemyType::HangingCenser) {
+        // Keep the last legal orientation and drift off the spire before
+        // opening the mouth. Turning into it would block every later sweep.
+        if(!clearFlightPose(position,forward,type,map)) {
+            const V outward=unit(flat(position-map->getEnvironment().landmarkPosition),-forward);
+            flyToward(position+outward*CenserDrift*dt,CenserDrift*dt,map);
+            return;
+        }
         heading=forward;
         if(attackPermit && distance>=CenserMinRange && distance<=CenserMaxRange &&
            enemyGeometry::clear(position+up(CenserMouthOffset.y)+heading*CenserMouthOffset.z,player+up(.85f),map,.12f)) {
             lockedTarget=player;lockedTarget.y=ground+.04f;
+            // The group grants nonzero lead only to an occasional late volley.
+            // Commit once, before the three rings appear. A blocked lane or
+            // invalid landing falls back to the ordinary, stationary pattern.
+            if(pressureStage>=3 && arenaDefinition && arenaDefinition->encounterProfile==EncounterProfile::CrystalSurvival &&
+               glm::length(flat(playerVelocity))>3.5f) {
+                const auto next=lockedTarget+flat(playerVelocity)*(CenserWindup+VolleyTime);
+                const auto socket=position+up(CenserMouthOffset.y)+heading*CenserMouthOffset.z;
+                bool clear=insideFlightFootprint(next,arenaDefinition.get(),2.f) &&
+                    enemyGeometry::clear(lockedTarget+up(.8f),next+up(.8f),map,.35f);
+                for(auto target:volleyTargets(next)) {
+                    if(!arenaDefinition->isWalkable(target,.2f) ||
+                       !enemyGeometry::clear(socket,target+up(.35f),map,.12f)) clear=false;
+                }
+                if(clear) lockedTarget=next;
+            }
             glandHits=0;setPhase(AttackPhase::Windup,CenserWindup);
             crystalEvent(EnemyAction::Kind::Windup);
             return;
@@ -368,15 +561,56 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
     auto stageRay=[&] {
         const V direction=unit(sweepEnd-sweepStart,heading);
         const V entry=flat(sweepStart)+up(flightAltitude);
-        if(hasRayLane && attackPermit && glm::distance(position,entry)<RayStagingDistance &&
-           clearFlyingBody(position,entry,direction,type,map)) {
+        auto ready=[&] {
+            return hasRayLane && glm::distance(position,entry)<RayStagingDistance &&
+                   clearFlyingBody(position,entry,direction,type,map);
+        };
+        // Positive while blocked, negative while sliding clear.
+        float& blockedFor=navigationRefresh;
+        if(attackPermit && ready()) {
             heading=direction;
             lockedTarget=(sweepStart+sweepEnd)*.5f;
             setPhase(AttackPhase::Windup,RayWindup);
             crystalEvent(EnemyAction::Kind::Windup);
-            rayReplanTime=0;
-        } else {
-            flyToward(navigationTarget,dt*RayCruise,map);
+            rayReplanTime=blockedFor=0;
+            return;
+        }
+        const V before=position;
+        flyToward(navigationTarget,dt*RayCruise,map);
+        if(blockedFor<0) return;
+        if(!arenaDefinition || arenaDefinition->encounterProfile!=EncounterProfile::CrystalSurvival ||
+           !map || glm::length(flat(navigationTarget-position))<1.f) {
+            blockedFor=0;
+            return;
+        }
+        // A tiny final substep of a long frame can move a few millimetres
+        // without freeing the wings. Credit partial progress proportionally.
+        constexpr float delay=RayWindup+SweepTime;
+        if(position!=before) {
+            blockedFor=std::max(0.f,blockedFor-delay*glm::distance(position,before)/.25f);
+            return;
+        }
+        if(ready()) { blockedFor=0;return; }
+        if((blockedFor+=dt)<delay) return;
+        blockedFor=0;
+
+        // Check a short diagonal slide using the last clear wing orientation.
+        // Movement stays in flyToward and no lane is announced during retreat.
+        constexpr float retreatDistance=RaySize.x*.4f;
+        const V away=unit(flat(position-map->getEnvironment().landmarkPosition),-heading);
+        const V lateral=side(away)*(id%2 ? 1.f : -1.f);
+        for(V course:{away+lateral,away-lateral,away,lateral,-lateral}) {
+            const V escape=position+unit(course)*retreatDistance;
+            const V returnHeading=unit(flat(navigationTarget-escape),heading);
+            if(fitsFlyingBody(escape,heading,type,arenaDefinition.get()) &&
+               clearFlyingBody(position,escape,heading,type,map) &&
+               clearFlightPose(escape,returnHeading,type,map)) {
+                navigationTarget=escape;
+                hasRayLane=false;
+                rayReplanTime=retreatDistance/RayCruise+dt;
+                blockedFor=-rayReplanTime;
+                break;
+            }
         }
     };
     rayReplanTime-=dt;
@@ -384,6 +618,7 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
         stageRay();
         return;
     }
+    if(navigationRefresh<0) navigationRefresh=0;
     rayReplanTime=.15f;
     // Stage the run on the player's near side. A moving player crosses the
     // strip rather than spending its whole length just outrunning the ray.
@@ -421,7 +656,7 @@ void Enemy::approachCrystal(float dt,V player,const Map* map) {
             const V entry=flat(begin)+up(flightAltitude), exit=flat(end+dir*3.f)+up(flightAltitude);
             if(!fitsFlyingBody(entry,dir,type,arenaDefinition.get()) || !fitsFlyingBody(exit,dir,type,arenaDefinition.get())) return;
             float cost=glm::length(position-entry);
-            if(cost>=best || !enemyGeometry::clear(begin+up(1.3f),end+up(1.3f),map,SweepWidth*.5f) ||
+            if(cost>=best || !clearRayPath(begin+up(1.3f),end+up(1.3f),map,SweepWidth*.5f) ||
                !clearFlyingBody(entry,exit,dir,type,map)) return;
             if(!clearFlyingBody(position,entry,dir,type,map)) cost+=100;
             if(cost<best) {
@@ -476,9 +711,9 @@ void Enemy::updateWindup(float dt,V player,const Map* map) {
     using namespace crystalCombat;
     if(type==EnemyType::ForkHound && phaseTime<HoundTracking) {
         const float trackingStep=std::min(dt,HoundTracking-phaseTime);
-        heading=turnHound(heading,unit(flat(player-position),heading),glm::radians(640.f)*trackingStep,id%2 ? 1.f : -1.f);
+        if(!crossingDash) lockedTarget=player;
+        heading=turnHound(heading,unit(flat(lockedTarget-position),heading),glm::radians(640.f)*trackingStep,id%2 ? 1.f : -1.f);
         lockedDirection=heading;
-        lockedTarget=player;
     } else if(type==EnemyType::VeilRay) {
         flyToward(flat(sweepStart)+up(flightAltitude),dt*RayCruise,map);
     }
@@ -505,7 +740,8 @@ void Enemy::updateStrike(float dt,const Map* map) {
         }
         if(!blocked) {
             const V step=map && map->getSpatialWorld()
-                ? map->getSpatialWorld()->moveActor(position,displacement,.55f,1.35f,true).position-position
+                ? map->getSpatialWorld()->moveActor(position,displacement,.55f,1.35f,true,
+                                                    .3f,enemyGeometry::crystalFloor(*map)).position-position
                 : resolveHorizontalCollision(displacement,map);
             position+=step;
             blocked=glm::dot(step,lockedDirection)<glm::length(displacement)-.015f;
@@ -547,7 +783,14 @@ void Enemy::advanceCrystal(float dt,V player,const Map* map) {
     if(phase==AttackPhase::Attack) { updateStrike(dt,map);return; }
     if(phase==AttackPhase::Interrupted) {
         V lowered=position;lowered.y=interruptHeight-CenserDropDistance;
-        flyToward(lowered,CenserDropSpeed*dt,map);
+        const float step=CenserDropSpeed*dt;
+        if(!flyToward(lowered,step,map) && map &&
+           map->getArenaLayout().encounterProfile==EncounterProfile::CrystalSurvival) {
+            // A sloping face can block the drop even after a legal turn.
+            // Slide clear at the same speed, without extending the interrupt.
+            const V outward=unit(flat(position-map->getEnvironment().landmarkPosition),-heading);
+            flyToward(position+outward*step,step,map);
+        }
     }
     if(phase==AttackPhase::Recovery && type==EnemyType::HangingCenser) driftCenser(dt,player,map);
     if(phase==AttackPhase::Recovery && type==EnemyType::VeilRay) {

@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "engine/app.h"
+#include "engine/app_ascension_routes.h"
 #include "audio/audio_system.h"
 #include "character/character_presentation.h"
 #include "enemy/enemy_manager.h"
@@ -30,6 +31,10 @@ const char* attackName(EnemyType type) {
         case EnemyType::ForkHound: return "hound_dash";
         case EnemyType::VeilRay: return "ray_sweep";
         case EnemyType::HangingCenser: return "censer_burst";
+        case EnemyType::Spawner: return "spawner_hatch";
+        case EnemyType::Anchor: return "anchor_pulse";
+        case EnemyType::Harrier: return "harrier_dive";
+        case EnemyType::Hatchling: return "hatchling_bite";
         case EnemyType::Sentry: return "sentry_projectile";
         default: return "contact";
     }
@@ -48,8 +53,16 @@ void App::logCombat(const char* event, EnemyType type, uint32_t id, float value)
 
 void App::handleEnemyAction(const EnemyAction& action) {
     using Kind=EnemyAction::Kind;
+    if (ascensionMode) characters->emitAscensionAction(action);
     const auto source=actorAudioSource(action.sourceId);
+    const bool ascensionActor=ascensionMode && isAscensionEnemy(action.type);
     switch(action.kind) {
+        case Kind::Hatch:
+            if (ascensionActor) audio->playAscensionAction(action,source);
+            runController->stats().recordHatch();
+            logCombat("spawn", action.type, action.sourceId);
+            awaitingFirstThreat[action.sourceId]=runController->stats().snapshot().runTime;
+            break;
         case Kind::Charge:
             audio->play(AudioCue::SentryCharge,action.position,source);
             break;
@@ -65,37 +78,49 @@ void App::handleEnemyAction(const EnemyAction& action) {
             }
             break;
         case Kind::Windup: {
-            audio->play(warningCue(action.type),action.position,source);
+            if (ascensionActor) audio->playAscensionAction(action,source);
+            else audio->play(warningCue(action.type),action.position,source);
             const auto spawned=awaitingFirstThreat.find(action.sourceId);
             if (spawned!=awaitingFirstThreat.end()) {
                 logCombat("first_threat",action.type,action.sourceId,runController->stats().snapshot().runTime-spawned->second);
                 awaitingFirstThreat.erase(spawned);
             }
             logCombat("windup",action.type,action.sourceId);
-            if (isCrystalRoute()) witnessedTypes.insert(action.type);
+            if (isCrystalRoute() || ascReplay) witnessedTypes.insert(action.type);
+            if (ascReplay) ++ascReplay->windups[static_cast<size_t>(action.type)];
             break;
         }
         case Kind::Interrupt:
-            audio->stopSource(source);
-            audio->play(AudioCue::CenserBreak,action.position,source);
+            if (ascensionActor) audio->playAscensionAction(action,source);
+            else {
+                audio->stopSource(source);
+                if (action.type==EnemyType::HangingCenser) audio->play(AudioCue::CenserBreak,action.position,source);
+                else audio->play(AudioCue::Hit,action.position,source);
+            }
             logCombat("interrupt",action.type,action.sourceId);
-            if (isCrystalRoute()) {
+            if (isCrystalRoute() && action.type==EnemyType::HangingCenser) {
                 ++censerInterrupts;
                 if (censerInterrupts==1) pendingScreenshot="censer-interrupted";
             }
             break;
         case Kind::Release:
-            audio->stopSource(source);
+            if (ascensionActor) audio->playAscensionAction(action,source);
+            else audio->stopSource(source);
             logCombat("release",action.type,action.sourceId);
             if (action.type==EnemyType::HangingCenser &&
                 hostileProjectiles->spawnVolley(action.position,action.target,action.sourceId)) {
                 for (int i=0;i<3;++i) runController->stats().recordHostileShot();
-                audio->play(AudioCue::SentryFire,action.position);
+                if (crystalSurvival) audio->play(AudioCue::CenserBurst,action.position,source);
+                else audio->play(AudioCue::SentryFire,action.position);
+            } else if (crystalSurvival && action.type==EnemyType::ForkHound) {
+                audio->play(AudioCue::HoundDash,action.position,source);
+            } else if (crystalSurvival && action.type==EnemyType::VeilRay) {
+                audio->play(AudioCue::RaySweep,action.position,source);
             }
             break;
         case Kind::Strike: {
             if (player->isDead()) break;
-            const auto damageSource=action.type==EnemyType::ForkHound?DamageSource::HoundDash:DamageSource::RaySweep;
+            const auto damageSource=damageSourceForStrike(action.type);
             const float actual=applyDamage(action.damage,damageSource,action.position);
             logCombat("damage",action.type,action.sourceId,actual);
             break;
@@ -106,6 +131,40 @@ void App::handleEnemyAction(const EnemyAction& action) {
 bool App::isCrystalRoute() const {
     return options.acceptance=="crystal-center" || options.acceptance=="crystal-outer" ||
            options.acceptance=="crystal-ads" || options.acceptance=="crystal-horde";
+}
+
+void App::sampleCrystalPressure(bool observer) {
+    const auto& stats=runController->stats().snapshot();
+    const auto pos=player->getPosition();
+    const auto live=enemyManager->getLiveCount();
+    const auto stage=director->pressureStage();
+    if (stats.runTime>=crystalNextSample) {
+        unsigned near=0, occupiedSectors=0;
+        for (const auto& enemy:enemyManager->getEnemies()) {
+            if (enemy.isDead()) continue;
+            auto delta=enemy.getPosition()-pos;
+            if (glm::dot(glm::vec2(delta.x,delta.z),glm::vec2(delta.x,delta.z))>24.f*24.f) continue;
+            ++near;
+            const int octant=static_cast<int>((std::atan2(delta.z,delta.x)+3.141593f)*1.2732395f)%8;
+            occupiedSectors|=1u<<octant;
+        }
+        unsigned directions=0;
+        for (unsigned mask=occupiedSectors; mask; mask>>=1) directions+=mask&1u;
+        acceptanceLog<<"{\"event\":\"pressure_sample\",\"seconds\":"<<stats.runTime
+                     <<",\"stage\":"<<stage+1<<",\"observer\":"<<(observer?"true":"false")
+                     <<",\"live\":"<<live<<",\"within_24m\":"<<near<<",\"occupied_octants\":"<<directions
+                     <<",\"spawned\":"<<enemyManager->getTotalCount()<<",\"hp\":"<<player->getHp()
+                     <<",\"damage\":"<<stats.damageTaken<<",\"by_type\":{";
+        bool first=true;
+        for (auto type:{EnemyType::Chaser,EnemyType::Sentry,EnemyType::ForkHound,EnemyType::VeilRay,EnemyType::HangingCenser,
+                       EnemyType::Spawner,EnemyType::Anchor,EnemyType::Harrier,EnemyType::Hatchling}) {
+            if (!ascensionMode && isAscensionEnemy(type)) continue;
+            acceptanceLog<<(first?"":",")<<'\"'<<toString(type)<<"\":"<<enemyManager->count(type);
+            first=false;
+        }
+        acceptanceLog<<"}}\n";
+        crystalNextSample+=5.f;
+    }
 }
 
 // End-to-end deterministic input for the three published routes. All combat,
@@ -153,31 +212,7 @@ void App::updateCrystalAcceptance(float dt) {
     if (stage==4) crystalFinalPeak=std::max(crystalFinalPeak,live);
     // Independent observer captures the late crowd even if every normal input
     // route dies earlier. Only that named mode has artificial health protection.
-    if (stats.runTime>=crystalNextSample) {
-        unsigned near=0, occupiedSectors=0;
-        for (const auto& enemy:enemyManager->getEnemies()) {
-            if (enemy.isDead()) continue;
-            auto delta=enemy.getPosition()-pos;
-            if (glm::dot(glm::vec2(delta.x,delta.z),glm::vec2(delta.x,delta.z))>24.f*24.f) continue;
-            ++near;
-            const int octant=static_cast<int>((std::atan2(delta.z,delta.x)+3.141593f)*1.2732395f)%8;
-            occupiedSectors|=1u<<octant;
-        }
-        unsigned directions=0;
-        for (unsigned mask=occupiedSectors; mask; mask>>=1) directions+=mask&1u;
-        acceptanceLog<<"{\"event\":\"pressure_sample\",\"seconds\":"<<stats.runTime
-                     <<",\"stage\":"<<stage+1<<",\"observer\":"<<(observer?"true":"false")
-                     <<",\"live\":"<<live<<",\"within_24m\":"<<near<<",\"occupied_octants\":"<<directions
-                     <<",\"spawned\":"<<enemyManager->getTotalCount()<<",\"hp\":"<<player->getHp()
-                     <<",\"damage\":"<<stats.damageTaken<<",\"by_type\":{";
-        bool first=true;
-        for (auto type:{EnemyType::Chaser,EnemyType::Sentry,EnemyType::ForkHound,EnemyType::VeilRay,EnemyType::HangingCenser}) {
-            acceptanceLog<<(first?"":",")<<'\"'<<toString(type)<<"\":"<<enemyManager->count(type);
-            first=false;
-        }
-        acceptanceLog<<"}}\n";
-        crystalNextSample+=5.f;
-    }
+    sampleCrystalPressure(observer);
     const bool dead=gameState==GameState::PLAYER_DEAD;
     const float limit=observer?212.f:240.f;
     const bool survivedWindow=gameState==GameState::PLAYING && stats.runTime>=limit && player->getHp()>0;

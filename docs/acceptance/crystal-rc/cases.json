@@ -1,0 +1,786 @@
+{
+  "id": "Silic2-Crystal-RC8-arm64",
+  "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "seed": 42,
+  "synthetic_input": true,
+  "audio_available": true,
+  "cases": {
+    "alternate-needler": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 17.474,
+      "records": 57,
+      "assertions": 1,
+      "display_captures": 23,
+      "exit_code": 0
+    },
+    "alternate-rail": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 18.156,
+      "records": 59,
+      "assertions": 1,
+      "display_captures": 25,
+      "exit_code": 0
+    },
+    "alternate-scatter": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 17.743,
+      "records": 58,
+      "assertions": 1,
+      "display_captures": 24,
+      "exit_code": 0
+    },
+    "ascension-compact": {
+      "ascension": true,
+      "logical": [
+        640,
+        480
+      ],
+      "framebuffer": [
+        1280,
+        960
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 8.26,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 594.56
+    },
+    "ascension-flow": {
+      "ascension": true,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 12.56,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 660.48
+    },
+    "ascension-horde": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 16.61,
+      "records": 63,
+      "assertions": 1,
+      "display_captures": 30,
+      "exit_code": 0
+    },
+    "ascension-minimum": {
+      "ascension": true,
+      "logical": [
+        320,
+        320
+      ],
+      "framebuffer": [
+        640,
+        640
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 7.304,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 579.07
+    },
+    "ascension-needler": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 17.456,
+      "records": 60,
+      "assertions": 1,
+      "display_captures": 26,
+      "exit_code": 0
+    },
+    "ascension-portrait": {
+      "ascension": true,
+      "logical": [
+        540,
+        720
+      ],
+      "framebuffer": [
+        1080,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 9.215,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 538.98
+    },
+    "ascension-rail": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 15.869,
+      "records": 55,
+      "assertions": 1,
+      "display_captures": 23,
+      "exit_code": 0
+    },
+    "ascension-scatter": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 16.231,
+      "records": 56,
+      "assertions": 1,
+      "display_captures": 22,
+      "exit_code": 0
+    },
+    "ascension-small": {
+      "ascension": true,
+      "logical": [
+        800,
+        600
+      ],
+      "framebuffer": [
+        1600,
+        1200
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 10.389,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 615.07
+    },
+    "ascension-wide": {
+      "ascension": true,
+      "logical": [
+        1260,
+        540
+      ],
+      "framebuffer": [
+        2520,
+        1080
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 10.453,
+      "records": 48,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 532.25
+    },
+    "camera-lean": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 3.752,
+      "records": 6,
+      "assertions": 5,
+      "display_captures": 5,
+      "exit_code": 0
+    },
+    "compact": {
+      "ascension": false,
+      "logical": [
+        640,
+        480
+      ],
+      "framebuffer": [
+        1280,
+        960
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 5.685,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "crystal": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 6.345,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "crystal-ads": {
+      "ascension": false,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 29.048,
+      "records": 42,
+      "assertions": 1,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "crystal-center": {
+      "ascension": false,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 18.157,
+      "records": 44,
+      "assertions": 1,
+      "display_captures": 2,
+      "exit_code": 0
+    },
+    "crystal-horde": {
+      "ascension": false,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 34.508,
+      "records": 56,
+      "assertions": 1,
+      "display_captures": 10,
+      "exit_code": 0
+    },
+    "crystal-outer": {
+      "ascension": false,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": false,
+      "wall_seconds": 26.368,
+      "records": 47,
+      "assertions": 1,
+      "display_captures": 2,
+      "exit_code": 0
+    },
+    "flow": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 6.541,
+      "records": 11,
+      "assertions": 10,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "journey": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": true,
+      "wall_seconds": 57.51,
+      "records": 39,
+      "assertions": 30,
+      "display_captures": 15,
+      "exit_code": 0,
+      "first_ready_capture_ms": 516.26
+    },
+    "minimum": {
+      "ascension": false,
+      "logical": [
+        320,
+        320
+      ],
+      "framebuffer": [
+        640,
+        640
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 5.737,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "mix": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": true,
+      "wall_seconds": 5.99,
+      "records": 12,
+      "assertions": 10,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "mix-crystal": {
+      "ascension": false,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": true,
+      "wall_seconds": 200.441,
+      "records": 43,
+      "assertions": 1,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "mix-needler": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": true,
+      "wall_seconds": 212.667,
+      "records": 61,
+      "assertions": 1,
+      "display_captures": 26,
+      "exit_code": 0
+    },
+    "mix-offers": {
+      "ascension": true,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": true,
+      "wall_seconds": 81.694,
+      "records": 49,
+      "assertions": 40,
+      "display_captures": 25,
+      "exit_code": 0,
+      "first_ready_capture_ms": 538.34
+    },
+    "mix-rail": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": true,
+      "wall_seconds": 207.054,
+      "records": 56,
+      "assertions": 1,
+      "display_captures": 23,
+      "exit_code": 0
+    },
+    "mix-scatter": {
+      "ascension": true,
+      "logical": [
+        960,
+        600
+      ],
+      "framebuffer": [
+        1920,
+        1200
+      ],
+      "internal": [
+        960,
+        600
+      ],
+      "vsync": true,
+      "wall_seconds": 212.927,
+      "records": 57,
+      "assertions": 1,
+      "display_captures": 22,
+      "exit_code": 0
+    },
+    "portrait": {
+      "ascension": false,
+      "logical": [
+        540,
+        720
+      ],
+      "framebuffer": [
+        1080,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 5.721,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "rc-flow": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 11.191,
+      "records": 38,
+      "assertions": 30,
+      "display_captures": 15,
+      "exit_code": 0,
+      "first_ready_capture_ms": 684.54
+    },
+    "rifle-ads": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 5.566,
+      "records": 20,
+      "assertions": 17,
+      "display_captures": 7,
+      "exit_code": 0
+    },
+    "small-crystal": {
+      "ascension": false,
+      "logical": [
+        800,
+        600
+      ],
+      "framebuffer": [
+        1600,
+        1200
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 6.039,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    },
+    "spatial-combat": {
+      "ascension": false,
+      "logical": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        2560,
+        1440
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 208.048,
+      "records": 200,
+      "assertions": 2,
+      "display_captures": 6,
+      "exit_code": 0,
+      "route_end": {
+        "event": "spatial_combat_end",
+        "passed": true,
+        "reason": "player_dead",
+        "synthetic_input": true,
+        "seconds": 207.351,
+        "route_laps": 3,
+        "route_node": 4,
+        "kills": 192,
+        "shots": 3618,
+        "damage": 100,
+        "distance": 1036.75,
+        "first_fire_seconds": 1.20055,
+        "longest_no_visible_with_living_seconds": 6.06111,
+        "generation_gap_seconds": 6.06111,
+        "cleanup_gap_seconds": 0,
+        "remaining_enemies": 29
+      },
+      "timing": {
+        "event": "performance",
+        "run": 1,
+        "combat_seconds": 207.35062,
+        "frames": 198838,
+        "p95_ms": 1.7015833,
+        "p99_ms": 2.19975,
+        "max_ms": 21.11475,
+        "longest_over_50ms": 0,
+        "passed": true,
+        "rss_bytes": 195411968,
+        "audio_frames": 9953760,
+        "single_frame_over_50ms": 0,
+        "median_ms": 0.957542
+      }
+    },
+    "wide": {
+      "ascension": false,
+      "logical": [
+        1260,
+        540
+      ],
+      "framebuffer": [
+        2520,
+        1080
+      ],
+      "internal": [
+        640,
+        400
+      ],
+      "vsync": false,
+      "wall_seconds": 6.158,
+      "records": 1,
+      "assertions": 0,
+      "display_captures": 4,
+      "exit_code": 0
+    }
+  }
+}

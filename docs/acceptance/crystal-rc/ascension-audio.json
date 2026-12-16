@@ -1,0 +1,1150 @@
+{
+  "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "recording": "Stereo callback before system volume. Menu silence is intentional. Headphones pending.",
+  "mixes": {
+    "mix-offers": {
+      "seed": 42,
+      "paired": {
+        "actor_starts": 107,
+        "matched_by_clip": {
+          "asc_spawner_core": 7,
+          "asc_spawner_open": 6,
+          "asc_hatch": 12,
+          "asc_hatchling_tell": 42,
+          "asc_hatchling_bite": 40
+        },
+        "primary_emissions": 212,
+        "primary_starts": 169,
+        "special_starts": 2,
+        "layers": [],
+        "stolen": {},
+        "dropped": {},
+        "warning_to_burn_s": 0.7
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 3893760,
+        "sample_rate": 48000,
+        "seconds": 81.12,
+        "peak": 0.438416,
+        "channel_rms_dbfs": [
+          -28.553,
+          -25.704
+        ],
+        "events": {
+          "play": 394,
+          "crystal_mix": 1,
+          "ascension_mix": 1,
+          "reset": 5,
+          "stop": 8,
+          "pause": 6,
+          "resume": 5,
+          "stop_all": 3
+        },
+        "played": {
+          "crystal_ambience": 8,
+          "ui_select": 8,
+          "ui_confirm": 4,
+          "rift_warning": 19,
+          "asc_needle_fan": 2,
+          "asc_needler": 169,
+          "crystal_hit": 10,
+          "kill": 4,
+          "asc_reward": 2,
+          "crystal_slide": 2,
+          "asc_slide_pickup": 2,
+          "asc_bank": 1,
+          "asc_pick": 2,
+          "asc_spawner_core": 7,
+          "asc_spawner_open": 6,
+          "asc_hatch": 12,
+          "asc_hatchling_tell": 42,
+          "asc_hatchling_bite": 40,
+          "player_hurt": 42,
+          "player_death": 3,
+          "asc_overheat": 1,
+          "asc_burn": 1,
+          "chaser_near": 7
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "center": 6,
+            "left": 9,
+            "right": 4
+          },
+          "asc_spawner_core": {
+            "right": 6,
+            "center": 1
+          },
+          "asc_spawner_open": {
+            "right": 6
+          },
+          "asc_hatch": {
+            "right": 12
+          },
+          "asc_hatchling_tell": {
+            "right": 42
+          },
+          "asc_hatchling_bite": {
+            "right": 40
+          },
+          "chaser_near": {
+            "center": 7
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "7881e5baf1cfa4a645c60b262990682303ac4fc62a6d0b7535549be0b46173d8"
+    },
+    "mix-needler": {
+      "seed": 42,
+      "paired": {
+        "actor_starts": 167,
+        "matched_by_clip": {
+          "asc_anchor_cast": 8,
+          "asc_anchor_lock": 8,
+          "crystal_ray_fold": 21,
+          "asc_spawner_core": 12,
+          "asc_spawner_open": 11,
+          "asc_hatch": 22,
+          "censer_open": 42,
+          "censer_break": 5,
+          "censer_burst": 30,
+          "asc_anchor_pulse": 5,
+          "crystal_hound_brace": 2,
+          "ray_sweep": 1
+        },
+        "primary_emissions": 3745,
+        "primary_starts": 3497,
+        "special_starts": 25,
+        "layers": [
+          "eclipse_in",
+          "eclipse_out",
+          "eclipse_in",
+          "eclipse_out",
+          "eclipse_in",
+          "eclipse_out"
+        ],
+        "stolen": {
+          "asc_split": 9,
+          "asc_mark": 5,
+          "asc_bounce": 2,
+          "asc_shock": 1
+        },
+        "dropped": {}
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 10178400,
+        "sample_rate": 48000,
+        "seconds": 212.05,
+        "peak": 0.533203,
+        "channel_rms_dbfs": [
+          -27.54,
+          -27.416
+        ],
+        "events": {
+          "play": 6449,
+          "reset": 1,
+          "stop": 188,
+          "pause": 6,
+          "resume": 6,
+          "layer_in": 3,
+          "layer_out": 3,
+          "steal": 17
+        },
+        "played": {
+          "crystal_ambience": 2,
+          "ui_select": 1,
+          "ui_confirm": 1,
+          "rift_warning": 254,
+          "asc_needle_fan": 25,
+          "asc_needler": 3497,
+          "crystal_hit": 916,
+          "kill": 239,
+          "asc_reward": 6,
+          "asc_pick": 6,
+          "asc_bounce": 307,
+          "asc_pickup": 57,
+          "crystal_sentry_charge": 26,
+          "asc_anchor_cast": 8,
+          "asc_anchor_lock": 8,
+          "crystal_ray_fold": 21,
+          "transform": 1,
+          "asc_split": 438,
+          "crystal_slide": 6,
+          "asc_slide_pickup": 7,
+          "asc_spawner_core": 12,
+          "asc_spawner_open": 11,
+          "asc_hatch": 22,
+          "censer_open": 42,
+          "censer_break": 5,
+          "asc_shock": 215,
+          "asc_eclipse_in": 3,
+          "asc_eclipse_out": 3,
+          "asc_mark": 118,
+          "asc_pull": 130,
+          "crystal_sentry_fire": 16,
+          "censer_burst": 30,
+          "asc_anchor_pulse": 5,
+          "player_hurt": 7,
+          "crystal_hound_brace": 2,
+          "roll": 1,
+          "ray_sweep": 1
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "center": 65,
+            "left": 87,
+            "right": 102
+          },
+          "asc_bounce": {
+            "center": 150,
+            "right": 89,
+            "left": 68
+          },
+          "crystal_sentry_charge": {
+            "right": 11,
+            "left": 12,
+            "center": 3
+          },
+          "asc_anchor_cast": {
+            "center": 2,
+            "right": 3,
+            "left": 3
+          },
+          "asc_anchor_lock": {
+            "center": 3,
+            "right": 1,
+            "left": 4
+          },
+          "crystal_ray_fold": {
+            "center": 9,
+            "right": 8,
+            "left": 4
+          },
+          "asc_split": {
+            "center": 411,
+            "left": 5,
+            "right": 22
+          },
+          "asc_spawner_core": {
+            "right": 5,
+            "left": 5,
+            "center": 2
+          },
+          "asc_spawner_open": {
+            "left": 1,
+            "right": 6,
+            "center": 4
+          },
+          "asc_hatch": {
+            "left": 2,
+            "right": 12,
+            "center": 8
+          },
+          "censer_open": {
+            "center": 14,
+            "left": 11,
+            "right": 17
+          },
+          "censer_break": {
+            "center": 5
+          },
+          "asc_shock": {
+            "center": 199,
+            "right": 14,
+            "left": 2
+          },
+          "asc_mark": {
+            "center": 103,
+            "right": 11,
+            "left": 4
+          },
+          "asc_pull": {
+            "center": 123,
+            "right": 4,
+            "left": 3
+          },
+          "crystal_sentry_fire": {
+            "right": 13,
+            "left": 2,
+            "center": 1
+          },
+          "censer_burst": {
+            "center": 9,
+            "left": 9,
+            "right": 12
+          },
+          "asc_anchor_pulse": {
+            "left": 2,
+            "right": 3
+          },
+          "crystal_hound_brace": {
+            "center": 2
+          },
+          "ray_sweep": {
+            "right": 1
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "1c21259a15fd336f5bc1f71e1a9ea20f16e6c80c1236c70ca15e267ba877fff8"
+    },
+    "mix-scatter": {
+      "seed": 42,
+      "paired": {
+        "actor_starts": 217,
+        "matched_by_clip": {
+          "asc_spawner_core": 17,
+          "asc_spawner_open": 16,
+          "asc_hatch": 32,
+          "asc_anchor_cast": 7,
+          "asc_anchor_lock": 7,
+          "censer_open": 47,
+          "crystal_ray_fold": 35,
+          "censer_burst": 37,
+          "crystal_hound_brace": 5,
+          "asc_anchor_pulse": 3,
+          "asc_harrier_wing": 1,
+          "asc_harrier_dive": 1,
+          "ray_sweep": 6,
+          "hound_dash": 2,
+          "asc_hatchling_tell": 1
+        },
+        "primary_emissions": 262,
+        "primary_starts": 262,
+        "special_starts": 34,
+        "layers": [],
+        "stolen": {},
+        "dropped": {}
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 10178400,
+        "sample_rate": 48000,
+        "seconds": 212.05,
+        "peak": 0.511322,
+        "channel_rms_dbfs": [
+          -25.751,
+          -25.861
+        ],
+        "events": {
+          "play": 2186,
+          "reset": 1,
+          "stop": 206,
+          "pause": 6,
+          "resume": 6
+        },
+        "played": {
+          "crystal_ambience": 2,
+          "ui_select": 1,
+          "ui_confirm": 1,
+          "rift_warning": 262,
+          "asc_scatter_charge": 34,
+          "asc_scatter_focus": 34,
+          "crystal_hit": 287,
+          "kill": 229,
+          "asc_reward": 6,
+          "asc_pick": 6,
+          "asc_pickup": 67,
+          "asc_scatter": 262,
+          "asc_spawner_core": 17,
+          "asc_spawner_open": 16,
+          "asc_hatch": 32,
+          "crystal_sentry_charge": 53,
+          "asc_anchor_cast": 7,
+          "asc_anchor_lock": 7,
+          "crystal_slide": 9,
+          "transform": 1,
+          "asc_slide_pickup": 14,
+          "asc_split": 263,
+          "crystal_sentry_fire": 46,
+          "asc_bounce": 219,
+          "censer_open": 47,
+          "asc_shock": 159,
+          "chaser_near": 1,
+          "roll": 4,
+          "player_hurt": 9,
+          "crystal_ray_fold": 35,
+          "censer_burst": 37,
+          "crystal_hound_brace": 5,
+          "asc_anchor_pulse": 3,
+          "asc_harrier_wing": 1,
+          "asc_harrier_dive": 1,
+          "ray_sweep": 6,
+          "hound_dash": 2,
+          "asc_hatchling_tell": 1
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "center": 58,
+            "left": 103,
+            "right": 101
+          },
+          "asc_spawner_core": {
+            "center": 4,
+            "left": 7,
+            "right": 6
+          },
+          "asc_spawner_open": {
+            "center": 3,
+            "right": 8,
+            "left": 5
+          },
+          "asc_hatch": {
+            "center": 6,
+            "right": 16,
+            "left": 10
+          },
+          "crystal_sentry_charge": {
+            "right": 25,
+            "center": 6,
+            "left": 22
+          },
+          "asc_anchor_cast": {
+            "center": 3,
+            "left": 3,
+            "right": 1
+          },
+          "asc_anchor_lock": {
+            "left": 1,
+            "center": 4,
+            "right": 2
+          },
+          "asc_split": {
+            "center": 253,
+            "left": 5,
+            "right": 5
+          },
+          "crystal_sentry_fire": {
+            "left": 22,
+            "center": 4,
+            "right": 20
+          },
+          "asc_bounce": {
+            "center": 149,
+            "right": 38,
+            "left": 32
+          },
+          "censer_open": {
+            "center": 13,
+            "left": 19,
+            "right": 15
+          },
+          "asc_shock": {
+            "center": 149,
+            "left": 5,
+            "right": 5
+          },
+          "chaser_near": {
+            "center": 1
+          },
+          "crystal_ray_fold": {
+            "center": 21,
+            "right": 8,
+            "left": 6
+          },
+          "censer_burst": {
+            "right": 10,
+            "center": 12,
+            "left": 15
+          },
+          "crystal_hound_brace": {
+            "center": 1,
+            "right": 4
+          },
+          "asc_anchor_pulse": {
+            "right": 2,
+            "left": 1
+          },
+          "asc_harrier_wing": {
+            "left": 1
+          },
+          "asc_harrier_dive": {
+            "left": 1
+          },
+          "ray_sweep": {
+            "left": 2,
+            "right": 3,
+            "center": 1
+          },
+          "hound_dash": {
+            "right": 1,
+            "left": 1
+          },
+          "asc_hatchling_tell": {
+            "center": 1
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "8ffce787e9a3172682352dc09d58169d8b1491de31a441eaa14d62ed8a45ea6a"
+    },
+    "mix-rail": {
+      "seed": 42,
+      "paired": {
+        "actor_starts": 164,
+        "matched_by_clip": {
+          "asc_spawner_core": 13,
+          "asc_spawner_open": 11,
+          "asc_hatch": 22,
+          "censer_open": 30,
+          "asc_anchor_cast": 8,
+          "asc_anchor_lock": 8,
+          "crystal_ray_fold": 21,
+          "asc_anchor_pulse": 5,
+          "censer_burst": 23,
+          "crystal_hound_brace": 5,
+          "asc_hatchling_tell": 2,
+          "ray_sweep": 10,
+          "hound_dash": 4,
+          "asc_harrier_wing": 2
+        },
+        "primary_emissions": 205,
+        "primary_starts": 205,
+        "special_starts": 35,
+        "layers": [],
+        "stolen": {},
+        "dropped": {}
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 9891360,
+        "sample_rate": 48000,
+        "seconds": 206.07,
+        "peak": 0.492188,
+        "channel_rms_dbfs": [
+          -24.06,
+          -24.26
+        ],
+        "events": {
+          "play": 2010,
+          "reset": 1,
+          "stop": 324,
+          "pause": 6,
+          "resume": 6,
+          "stop_all": 1
+        },
+        "played": {
+          "crystal_ambience": 2,
+          "ui_select": 1,
+          "ui_confirm": 1,
+          "rift_warning": 236,
+          "asc_rail_shift": 35,
+          "asc_rail_charge": 206,
+          "asc_rail_pierce": 205,
+          "crystal_hit": 204,
+          "kill": 203,
+          "asc_reward": 6,
+          "asc_pick": 6,
+          "asc_spawner_core": 13,
+          "asc_mark": 201,
+          "asc_pull": 201,
+          "crystal_sentry_charge": 27,
+          "asc_pickup": 48,
+          "transform": 1,
+          "asc_shock": 182,
+          "crystal_slide": 7,
+          "asc_slide_pickup": 9,
+          "asc_spawner_open": 11,
+          "asc_hatch": 22,
+          "censer_open": 30,
+          "asc_bounce": 38,
+          "asc_anchor_cast": 8,
+          "asc_anchor_lock": 8,
+          "crystal_ray_fold": 21,
+          "crystal_sentry_fire": 16,
+          "asc_anchor_pulse": 5,
+          "player_hurt": 8,
+          "censer_burst": 23,
+          "crystal_hound_brace": 5,
+          "roll": 2,
+          "asc_hatchling_tell": 2,
+          "ray_sweep": 10,
+          "hound_dash": 4,
+          "asc_harrier_wing": 2,
+          "player_death": 1
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "center": 59,
+            "left": 88,
+            "right": 89
+          },
+          "asc_spawner_core": {
+            "center": 3,
+            "right": 5,
+            "left": 5
+          },
+          "asc_mark": {
+            "center": 201
+          },
+          "asc_pull": {
+            "center": 201
+          },
+          "crystal_sentry_charge": {
+            "left": 11,
+            "center": 5,
+            "right": 11
+          },
+          "asc_shock": {
+            "center": 182
+          },
+          "asc_spawner_open": {
+            "right": 8,
+            "center": 1,
+            "left": 2
+          },
+          "asc_hatch": {
+            "right": 16,
+            "center": 2,
+            "left": 4
+          },
+          "censer_open": {
+            "center": 11,
+            "left": 9,
+            "right": 10
+          },
+          "asc_bounce": {
+            "left": 3,
+            "center": 33,
+            "right": 2
+          },
+          "asc_anchor_cast": {
+            "center": 3,
+            "right": 3,
+            "left": 2
+          },
+          "asc_anchor_lock": {
+            "left": 4,
+            "center": 4
+          },
+          "crystal_ray_fold": {
+            "center": 7,
+            "left": 9,
+            "right": 5
+          },
+          "crystal_sentry_fire": {
+            "center": 2,
+            "right": 12,
+            "left": 2
+          },
+          "asc_anchor_pulse": {
+            "center": 1,
+            "left": 4
+          },
+          "censer_burst": {
+            "left": 6,
+            "right": 8,
+            "center": 9
+          },
+          "crystal_hound_brace": {
+            "right": 3,
+            "center": 1,
+            "left": 1
+          },
+          "asc_hatchling_tell": {
+            "center": 2
+          },
+          "ray_sweep": {
+            "left": 3,
+            "center": 4,
+            "right": 3
+          },
+          "hound_dash": {
+            "center": 1,
+            "left": 1,
+            "right": 2
+          },
+          "asc_harrier_wing": {
+            "left": 2
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "0bfb5ede8a232ae3a41533f88be4cd4b4a0a8b97f2cc7c36b3847a07abbe3a96"
+    },
+    "mix-alternate-needler": {
+      "seed": 4,
+      "paired": {
+        "actor_starts": 176,
+        "matched_by_clip": {
+          "asc_spawner_core": 14,
+          "asc_spawner_open": 8,
+          "asc_hatch": 16,
+          "asc_interrupt": 4,
+          "crystal_ray_fold": 32,
+          "censer_open": 44,
+          "censer_break": 12,
+          "asc_anchor_cast": 5,
+          "asc_anchor_lock": 5,
+          "asc_anchor_pulse": 3,
+          "censer_burst": 28,
+          "crystal_hound_brace": 2,
+          "asc_harrier_wing": 1,
+          "ray_sweep": 2
+        },
+        "primary_emissions": 3704,
+        "primary_starts": 3453,
+        "special_starts": 28,
+        "layers": [],
+        "stolen": {},
+        "dropped": {}
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 10178400,
+        "sample_rate": 48000,
+        "seconds": 212.05,
+        "peak": 0.524231,
+        "channel_rms_dbfs": [
+          -27.623,
+          -27.378
+        ],
+        "events": {
+          "play": 5380,
+          "reset": 1,
+          "stop": 195,
+          "pause": 6,
+          "resume": 6
+        },
+        "played": {
+          "crystal_ambience": 2,
+          "ui_select": 1,
+          "ui_confirm": 1,
+          "rift_warning": 253,
+          "asc_needle_fan": 28,
+          "asc_needler": 3453,
+          "crystal_hit": 938,
+          "kill": 232,
+          "asc_reward": 6,
+          "asc_pick": 6,
+          "asc_pickup": 59,
+          "asc_spawner_core": 14,
+          "asc_air_ready": 41,
+          "asc_air_jump": 41,
+          "crystal_sentry_charge": 48,
+          "transform": 1,
+          "asc_slide_pickup": 12,
+          "crystal_slide": 16,
+          "asc_spawner_open": 8,
+          "asc_hatch": 16,
+          "asc_cold": 11,
+          "crystal_sentry_fire": 40,
+          "asc_interrupt": 4,
+          "crystal_ray_fold": 32,
+          "asc_reload": 4,
+          "censer_open": 44,
+          "censer_break": 12,
+          "asc_anchor_cast": 5,
+          "asc_anchor_lock": 5,
+          "asc_anchor_pulse": 3,
+          "player_hurt": 3,
+          "asc_heal": 8,
+          "censer_burst": 28,
+          "crystal_hound_brace": 2,
+          "asc_harrier_wing": 1,
+          "ray_sweep": 2
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "right": 114,
+            "center": 56,
+            "left": 83
+          },
+          "asc_spawner_core": {
+            "center": 5,
+            "right": 4,
+            "left": 5
+          },
+          "crystal_sentry_charge": {
+            "right": 21,
+            "left": 22,
+            "center": 5
+          },
+          "asc_spawner_open": {
+            "center": 1,
+            "left": 3,
+            "right": 4
+          },
+          "asc_hatch": {
+            "center": 2,
+            "left": 6,
+            "right": 8
+          },
+          "crystal_sentry_fire": {
+            "right": 25,
+            "left": 12,
+            "center": 3
+          },
+          "asc_interrupt": {
+            "center": 4
+          },
+          "crystal_ray_fold": {
+            "center": 18,
+            "right": 7,
+            "left": 7
+          },
+          "censer_open": {
+            "center": 11,
+            "left": 15,
+            "right": 18
+          },
+          "censer_break": {
+            "center": 12
+          },
+          "asc_anchor_cast": {
+            "right": 2,
+            "left": 2,
+            "center": 1
+          },
+          "asc_anchor_lock": {
+            "left": 3,
+            "center": 2
+          },
+          "asc_anchor_pulse": {
+            "center": 1,
+            "left": 1,
+            "right": 1
+          },
+          "censer_burst": {
+            "center": 10,
+            "right": 10,
+            "left": 8
+          },
+          "crystal_hound_brace": {
+            "right": 1,
+            "left": 1
+          },
+          "asc_harrier_wing": {
+            "left": 1
+          },
+          "ray_sweep": {
+            "center": 1,
+            "right": 1
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "18ef1207a2dec62d9bae0b13ea542bce17cd42a7120609308fbb91a19e67020b"
+    },
+    "mix-alternate-scatter": {
+      "seed": 80,
+      "paired": {
+        "actor_starts": 321,
+        "matched_by_clip": {
+          "asc_spawner_core": 24,
+          "asc_spawner_open": 23,
+          "asc_hatch": 46,
+          "asc_anchor_cast": 17,
+          "asc_anchor_lock": 17,
+          "censer_open": 64,
+          "asc_anchor_pulse": 14,
+          "censer_burst": 51,
+          "crystal_ray_fold": 31,
+          "crystal_hound_brace": 12,
+          "hound_dash": 8,
+          "asc_harrier_wing": 1,
+          "asc_interrupt": 1,
+          "ray_sweep": 8,
+          "censer_break": 2,
+          "asc_hatchling_tell": 2
+        },
+        "primary_emissions": 396,
+        "primary_starts": 396,
+        "special_starts": 39,
+        "layers": [],
+        "stolen": {},
+        "dropped": {}
+      },
+      "device": {
+        "offline": false,
+        "truncated": false,
+        "dropped_events": 0,
+        "frames": 9775200,
+        "sample_rate": 48000,
+        "seconds": 203.65,
+        "peak": 0.567413,
+        "channel_rms_dbfs": [
+          -24.374,
+          -24.22
+        ],
+        "events": {
+          "play": 2092,
+          "reset": 1,
+          "stop": 269,
+          "pause": 6,
+          "resume": 6,
+          "stop_all": 1
+        },
+        "played": {
+          "crystal_ambience": 2,
+          "ui_select": 1,
+          "ui_confirm": 1,
+          "rift_warning": 225,
+          "asc_scatter_charge": 39,
+          "asc_scatter_focus": 39,
+          "crystal_hit": 421,
+          "kill": 221,
+          "asc_reward": 6,
+          "asc_pick": 6,
+          "asc_pickup": 85,
+          "asc_cold": 6,
+          "asc_scatter": 396,
+          "asc_spawner_core": 24,
+          "asc_spawner_open": 23,
+          "asc_hatch": 46,
+          "crystal_sentry_charge": 85,
+          "asc_anchor_cast": 17,
+          "asc_anchor_lock": 17,
+          "transform": 1,
+          "asc_air_ready": 41,
+          "asc_air_jump": 40,
+          "crystal_slide": 16,
+          "asc_slide_pickup": 12,
+          "censer_open": 64,
+          "asc_anchor_pulse": 14,
+          "crystal_sentry_fire": 73,
+          "censer_burst": 51,
+          "crystal_ray_fold": 31,
+          "player_hurt": 21,
+          "asc_heal": 26,
+          "asc_reload": 5,
+          "crystal_hound_brace": 12,
+          "hound_dash": 8,
+          "asc_harrier_wing": 1,
+          "asc_interrupt": 1,
+          "ray_sweep": 8,
+          "censer_break": 2,
+          "asc_hatchling_tell": 2,
+          "asc_last": 2,
+          "player_death": 1
+        },
+        "spatial_starts": {
+          "rift_warning": {
+            "center": 44,
+            "right": 98,
+            "left": 83
+          },
+          "asc_spawner_core": {
+            "center": 7,
+            "left": 9,
+            "right": 8
+          },
+          "asc_spawner_open": {
+            "center": 7,
+            "right": 7,
+            "left": 9
+          },
+          "asc_hatch": {
+            "center": 13,
+            "right": 15,
+            "left": 18
+          },
+          "crystal_sentry_charge": {
+            "right": 36,
+            "left": 41,
+            "center": 8
+          },
+          "asc_anchor_cast": {
+            "center": 7,
+            "left": 7,
+            "right": 3
+          },
+          "asc_anchor_lock": {
+            "left": 6,
+            "right": 7,
+            "center": 4
+          },
+          "censer_open": {
+            "center": 12,
+            "left": 24,
+            "right": 28
+          },
+          "asc_anchor_pulse": {
+            "left": 4,
+            "right": 8,
+            "center": 2
+          },
+          "crystal_sentry_fire": {
+            "left": 40,
+            "center": 15,
+            "right": 18
+          },
+          "censer_burst": {
+            "center": 14,
+            "right": 20,
+            "left": 17
+          },
+          "crystal_ray_fold": {
+            "center": 16,
+            "left": 9,
+            "right": 6
+          },
+          "crystal_hound_brace": {
+            "center": 5,
+            "right": 2,
+            "left": 5
+          },
+          "hound_dash": {
+            "left": 4,
+            "center": 2,
+            "right": 2
+          },
+          "asc_harrier_wing": {
+            "left": 1
+          },
+          "asc_interrupt": {
+            "center": 1
+          },
+          "ray_sweep": {
+            "center": 4,
+            "right": 2,
+            "left": 2
+          },
+          "censer_break": {
+            "center": 2
+          },
+          "asc_hatchling_tell": {
+            "center": 2
+          }
+        }
+      },
+      "silent_ranges": 6,
+      "wav_sha256": "027ebf0c0c61e35a9c53fc6774fbfbf75bbdb1a2121312fd2541e60ee52b8cea"
+    }
+  },
+  "excerpts": [
+    {
+      "file": "A01-asc_pick.wav",
+      "sha256": "b064c6bcf4122005254a48b1e1cbe9075ae6c2c1b653319efa6b682f672d7a75",
+      "source": "mix-offers",
+      "seed": 42,
+      "start": 10.2,
+      "event": "asc_pick",
+      "event_at": 10.85,
+      "duration": 2.4,
+      "title": "选择强化",
+      "caption": "打开和重抽时保持静音。恢复战斗时，暂存和选定分别发出短音。"
+    },
+    {
+      "file": "A02-asc_overheat.wav",
+      "sha256": "d37a14dc963fd76c683c21a233b00bf31fd56983aacd8df1db017cabaaf910b6",
+      "source": "mix-offers",
+      "seed": 42,
+      "start": 46.63,
+      "event": "asc_overheat",
+      "event_at": 47.13,
+      "duration": 2.3,
+      "title": "过热警告",
+      "caption": "预警后继续射击，注意约 0.7 秒后的自伤提示。"
+    },
+    {
+      "file": "A03-asc_hatchling_tell.wav",
+      "sha256": "ecd86f5467a9112c98f3ed11ba163a30e70906551d8dd1a8906f279547e4e18b",
+      "source": "mix-offers",
+      "seed": 42,
+      "start": 22.87,
+      "event": "asc_hatchling_tell",
+      "event_at": 23.47,
+      "duration": 2.5,
+      "title": "幼体靠近",
+      "caption": "试着判断第一声来自哪一侧，注意咬击前的停顿。"
+    },
+    {
+      "file": "A04-asc_needle_fan.wav",
+      "sha256": "67f9480f2b3e6c249e519f4c5649f6b786ea0e33654f48489d97776f620c88f8",
+      "source": "mix-needler",
+      "seed": 42,
+      "start": 0.65,
+      "event": "asc_needle_fan",
+      "event_at": 1.2,
+      "duration": 2.8,
+      "title": "扇形齐射",
+      "caption": "先听 F 齐射的重音，再听接上的连续短音。"
+    },
+    {
+      "file": "A05-asc_scatter_charge.wav",
+      "sha256": "ad75ac0d5fba4ce2c32beb064401e61b01f2370a6f00ba480e635629ea2165b6",
+      "source": "mix-scatter",
+      "seed": 42,
+      "start": 0.56,
+      "event": "asc_scatter_charge",
+      "event_at": 1.21,
+      "duration": 2.7,
+      "title": "散射蓄力",
+      "caption": "听准备音如何接入集中的一击。"
+    },
+    {
+      "file": "A06-asc_rail_charge.wav",
+      "sha256": "4f0f6fe4993cbb607fab36943ec279eb4bc64852d81eeae2d3b328b07bed01ab",
+      "source": "mix-rail",
+      "seed": 42,
+      "start": 0.81,
+      "event": "asc_rail_charge",
+      "event_at": 1.21,
+      "duration": 2.4,
+      "title": "晶翼收拢",
+      "caption": "在首发前听蓄力声和穿透声的关系。"
+    },
+    {
+      "file": "A07-asc_anchor_cast.wav",
+      "sha256": "9ee7d6c1dce959b9e778044d7d79554b5d2bc27771e95e9bf29f85a815bcc840",
+      "source": "mix-needler",
+      "seed": 42,
+      "start": 186.38,
+      "event": "asc_anchor_cast",
+      "event_at": 187.28,
+      "duration": 3.3,
+      "title": "锁定落点",
+      "caption": "起势时锚点在右侧，锁定位置偏左。听倒计时如何过渡到脉冲。"
+    },
+    {
+      "file": "A08-asc_harrier_wing.wav",
+      "sha256": "812329c4ee5a76d7df3674ceab1b3f602802d47eba478a213febe860c2e0ca9b",
+      "source": "mix-scatter",
+      "seed": 42,
+      "start": 196.63,
+      "event": "asc_harrier_wing",
+      "event_at": 197.28,
+      "duration": 2.8,
+      "title": "侧翼抬升",
+      "caption": "根据翼声判断方向，听它如何过渡到俯冲。"
+    },
+    {
+      "file": "A09-asc_interrupt.wav",
+      "sha256": "a5d40692586c4230cac943b94b3469779a5f7a5fd30a35f02ad171f6ed84dab6",
+      "source": "mix-alternate-needler",
+      "seed": 4,
+      "start": 204.78,
+      "event": "asc_interrupt",
+      "event_at": 205.41,
+      "duration": 2.7,
+      "title": "打断俯冲",
+      "caption": "同样是袭扰者。抬升约 0.13 秒后出现打断声，不再接俯冲。"
+    },
+    {
+      "file": "A10-asc_last.wav",
+      "sha256": "08f9bde60d673768cae60b5213d72efe63eb4cce592b79397932a248119b2ade",
+      "source": "mix-alternate-scatter",
+      "seed": 80,
+      "start": 200.8,
+      "event": "asc_last",
+      "event_at": 202.4,
+      "duration": 2.55,
+      "title": "低血量末发",
+      "caption": "低于或等于 35% 生命值时，Last Chamber 在每轮末发加两次穿透。留意片段内约 1.6 秒处。"
+    }
+  ]
+}

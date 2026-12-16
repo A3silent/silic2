@@ -18,11 +18,14 @@ const std::array<glm::vec3,Count> Palette={
     glm::vec3(.28f,.72f,1),glm::vec3(.75f,.94f,1),glm::vec3(.09f,.13f,.18f),glm::vec3(.28f,.72f,1)};
 struct Builder {
     std::array<StaticModelPart,Count> parts;
+    // Untextured UV holds signed leaf weight and group: 0 rigid sight,
+    // 1 standard facet, 2 floating vane. The sight never reacts to heat.
+    glm::vec2 joint{0,1};
     Builder(){for(size_t i=0;i<Count;++i)parts[i].baseColorFactor=glm::vec4(Palette[i],1);}
     void tri(glm::vec3 a,glm::vec3 b,glm::vec3 c,size_t material) {
         auto normal=glm::cross(b-a,c-a);if(glm::length(normal)<1e-9f)return;
         normal=glm::normalize(normal);auto& m=parts[material].mesh;
-        for(const auto p:{a,b,c}) {m.faces.push_back(uint32_t(m.vertices.size()));m.vertices.push_back(p);m.normals.push_back(normal);m.texCoords.emplace_back(0);}
+        for(const auto p:{a,b,c}) {m.faces.push_back(uint32_t(m.vertices.size()));m.vertices.push_back(p);m.normals.push_back(normal);m.texCoords.push_back(joint);}
     }
     void quad(glm::vec3 a,glm::vec3 b,glm::vec3 c,glm::vec3 d,size_t material){tri(a,b,c,material);tri(a,c,d,material);}
     // Faceted prism from a z/y silhouette. Raised off-center ridges break broad
@@ -114,6 +117,7 @@ struct Builder {
     }
 };
 void sight(Builder& b) {
+    b.joint={0,0};
     // Open \_/ yoke. There is deliberately NO top beam, roof, glass or ring.
     std::array<size_t,Count> first;for(size_t i=0;i<Count;++i)first[i]=b.parts[i].mesh.vertices.size();
     const float z=.08f, bottom=.066f;
@@ -263,6 +267,8 @@ WeaponAsset buildProceduralRifle() {
     sight(b);
     return b.finish();
 }
+#include "ascension_emitters.inl"
+
 WeaponAsset resolveWeaponPresentation(const std::string& configPath,std::string& status) {
     // Config only chooses an explicit compatibility source. It cannot make the
     // normal gun depend on a downloaded mesh or a neighboring resource file.

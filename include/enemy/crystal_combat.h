@@ -17,6 +17,28 @@ constexpr float CrystalFlightRadius=99.f;
 constexpr float HeavySpacing=1.5f;
 constexpr int HeavyLimit=2;
 constexpr int HoundHp=9, RayHp=14, CenserHp=24;
+// Ascension. All ground warnings are measured to the player's feet in XZ.
+// A harrier only deals damage on landing, never along its visible flight path.
+constexpr glm::vec3 SpawnerSize{2.2f,3.4f,2.2f}, AnchorSize{2.5f,2.8f,2.5f};
+constexpr glm::vec3 HarrierSize{2.2f,1.25f,1.7f}, HatchlingSize{.8f,.83f,.8f};
+constexpr glm::vec3 SpawnerCore{0,2.35f,.68f}, SpawnerCoreRadii{.58f,.64f,.37f};
+constexpr int SpawnerHp=16, AnchorHp=12, HarrierHp=7, HatchlingHp=2;
+constexpr unsigned SpawnerCap=1, AnchorCap=2, HarrierCap=3, HatchlingCap=6;
+constexpr float SpawnerWindup=1.5f, SpawnerPeriod=5.f, SpawnClearance=4.f;
+constexpr float BroodSpeed=3.8f, BroodOffset=2.25f;
+constexpr float AnchorWindup=1.35f, AnchorRadius=3.7f, AnchorRecovery=4.15f, AnchorDamage=14.f;
+constexpr float HarrierAltitude=2.8f, HarrierWindup=.85f, HarrierDiveTime=.4f;
+constexpr float HarrierRadius=1.85f, HarrierRecovery=1.75f, HarrierDamage=13.f;
+constexpr float HatchlingWindup=.4f, HatchlingRadius=1.45f, HatchlingRecovery=1.3f, HatchlingDamage=5.f;
+constexpr int SpawnerCoreHits=3, HarrierInterruptHits=2;
+constexpr float AscensionStagger=1.5f;
+// Only new arrivals gain endurance in the 135s and 180s stages. A full late
+// pack needs two extra hits per hound and four per ray. Existing actors never
+// heal or change health, and the censer's interrupt window is unchanged.
+constexpr int reinforcementHp(EnemyType type, unsigned stage) {
+    const int steps=stage>=4 ? 2 : stage>=3 ? 1 : 0;
+    return type==EnemyType::ForkHound ? steps : type==EnemyType::VeilRay ? 2*steps : 0;
+}
 constexpr float HoundMinRange=6, HoundMaxRange=12, RayAltitude=5, CenserAltitude=6;
 constexpr float CenserMinRange=15, CenserMaxRange=28, RayCruise=16, CenserCruise=12;
 constexpr float HoundApproach=11, HoundWindup=.7f, HoundTracking=.3f;
@@ -32,6 +54,8 @@ constexpr float CenserBobHeight=.18f, CenserBobRate=1.65f;
 constexpr float CenserDropDistance=1, CenserDropSpeed=4;
 constexpr int GlandHitLimit=3;
 constexpr float VolleyTime=1, BurstRadius=2, OrbDamage=10, VolleyDamageLimit=15;
+constexpr unsigned InterceptInterval=4;
+constexpr float InterceptSpacing=2.5f;
 inline bool isCrystalEnemy(EnemyType t) {
     return t==EnemyType::ForkHound || t==EnemyType::VeilRay || t==EnemyType::HangingCenser;
 }

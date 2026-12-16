@@ -1,0 +1,243 @@
+{
+  "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "capture": "stereo device callback before system volume",
+  "headphone_review": "pending",
+  "excerpts": [
+    {
+      "file": "S01-contact.wav",
+      "source": "journey",
+      "start": 8.79,
+      "duration": 2.8,
+      "event": "chaser_near",
+      "event_at": 9.44
+    },
+    {
+      "file": "S02-retry.wav",
+      "source": "journey",
+      "start": 13.92,
+      "duration": 3.45,
+      "event": "player_death",
+      "event_at": 14.85
+    },
+    {
+      "file": "S03-shift.wav",
+      "source": "mix-crystal",
+      "start": 44.67,
+      "duration": 5.0,
+      "event": "transform",
+      "event_at": 44.97
+    },
+    {
+      "file": "S04-interrupt.wav",
+      "source": "mix-crystal",
+      "start": 195.6,
+      "duration": 2.7,
+      "event": "censer_open",
+      "event_at": 196.2,
+      "source_id": 2147483812,
+      "break_at": 196.5
+    },
+    {
+      "file": "S05-pressure.wav",
+      "source": "mix-crystal",
+      "start": 188.93,
+      "duration": 4.7,
+      "event": "crystal_hound_brace",
+      "event_at": 190.33
+    }
+  ],
+  "mix": {
+    "event": "capture",
+    "offline": false,
+    "frames": 240000,
+    "sample_rate": 48000,
+    "truncated": false,
+    "dropped_events": 0,
+    "seconds": 5.0,
+    "peak": 0.217041,
+    "channel_rms_dbfs": [
+      -30.928,
+      -31.179
+    ],
+    "events": {
+      "play": 14,
+      "pause": 2,
+      "resume": 2,
+      "stop_all": 2,
+      "reset": 1
+    },
+    "played": {
+      "crystal_ambience": 2,
+      "ui_confirm": 1,
+      "rift_warning": 4,
+      "crystal_player_shot": 4,
+      "crystal_hit": 1,
+      "player_hurt": 1,
+      "player_death": 1
+    },
+    "silent_frame_ranges": [
+      [
+        38400,
+        62400
+      ],
+      [
+        86400,
+        105600
+      ]
+    ],
+    "excerpt_start_and_duration_seconds": {
+      "pause": [
+        0.0,
+        3.0
+      ],
+      "player_death": [
+        1.0,
+        3.0
+      ],
+      "quiet": [
+        3.0,
+        1.0
+      ],
+      "dense": [
+        2.0,
+        3.0
+      ]
+    }
+  },
+  "journey": {
+    "event": "capture",
+    "offline": false,
+    "frames": 2733600,
+    "sample_rate": 48000,
+    "truncated": false,
+    "dropped_events": 0,
+    "seconds": 56.95,
+    "peak": 0.413116,
+    "channel_rms_dbfs": [
+      -29.075,
+      -29.229
+    ],
+    "events": {
+      "play": 634,
+      "pause": 4,
+      "resume": 3,
+      "reset": 4,
+      "stop": 6,
+      "stop_all": 5
+    },
+    "played": {
+      "crystal_ambience": 5,
+      "ui_select": 4,
+      "ui_confirm": 2,
+      "rift_warning": 14,
+      "crystal_player_shot": 562,
+      "roll": 1,
+      "chaser_near": 17,
+      "player_hurt": 8,
+      "player_death": 3,
+      "crystal_hit": 6,
+      "kill": 1,
+      "crystal_hound_brace": 5,
+      "hound_dash": 4,
+      "crystal_sentry_charge": 1,
+      "crystal_sentry_fire": 1
+    },
+    "silent_frame_ranges": [
+      [
+        9600,
+        12960
+      ],
+      [
+        57120,
+        68160
+      ],
+      [
+        79200,
+        83520
+      ],
+      [
+        95520,
+        98400
+      ]
+    ],
+    "excerpt_start_and_duration_seconds": {
+      "pause": [
+        0.0,
+        3.0
+      ],
+      "ui_select": [
+        0.0,
+        3.0
+      ],
+      "roll": [
+        0.0,
+        3.0
+      ],
+      "player_death": [
+        13.35,
+        3.0
+      ],
+      "quiet": [
+        22.0,
+        1.0
+      ],
+      "dense": [
+        39.0,
+        3.0
+      ]
+    }
+  },
+  "mix-crystal": {
+    "event": "capture",
+    "offline": false,
+    "frames": 9591360,
+    "sample_rate": 48000,
+    "truncated": false,
+    "dropped_events": 0,
+    "seconds": 199.82,
+    "peak": 0.483704,
+    "channel_rms_dbfs": [
+      -29.474,
+      -29.348
+    ],
+    "events": {
+      "play": 5937,
+      "stop": 98,
+      "stop_all": 1
+    },
+    "played": {
+      "crystal_ambience": 1,
+      "rift_warning": 197,
+      "crystal_player_shot": 3130,
+      "crystal_hit": 2284,
+      "kill": 165,
+      "crystal_sentry_charge": 32,
+      "transform": 1,
+      "censer_open": 28,
+      "censer_break": 24,
+      "crystal_ray_fold": 23,
+      "crystal_sentry_fire": 24,
+      "ray_sweep": 13,
+      "crystal_hound_brace": 2,
+      "player_hurt": 9,
+      "hound_dash": 2,
+      "censer_burst": 1,
+      "player_death": 1
+    },
+    "silent_frame_ranges": [],
+    "excerpt_start_and_duration_seconds": {
+      "player_death": [
+        196.82,
+        3.0
+      ],
+      "quiet": [
+        14.0,
+        1.0
+      ],
+      "dense": [
+        196.82,
+        3.0
+      ]
+    }
+  }
+}

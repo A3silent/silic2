@@ -1,0 +1,86 @@
+{
+  "release_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+  "restarts": {
+    "configuration": {
+      "event": "configuration",
+      "logical_width": 1280,
+      "logical_height": 720,
+      "framebuffer_width": 2560,
+      "framebuffer_height": 1440,
+      "internal_width": 640,
+      "internal_height": 400,
+      "vsync": false,
+      "audio_available": true,
+      "synthetic_input": true,
+      "ascension": false
+    },
+    "restarts": 150,
+    "all_resets_clean": true,
+    "warning_cycles": 75,
+    "last_50_resets_rss_min": 168935424,
+    "last_50_resets_rss_max": 175685632,
+    "post_warmup_rss_min": 168935424,
+    "post_warmup_rss_max": 202178560,
+    "post_warmup_rss_last_minus_first": -32882688,
+    "post_warmup_rss_slope_bytes_per_cycle": -306511.39
+  },
+  "stress": {
+    "configuration": {
+      "event": "configuration",
+      "logical_width": 1280,
+      "logical_height": 720,
+      "framebuffer_width": 2560,
+      "framebuffer_height": 1440,
+      "internal_width": 640,
+      "internal_height": 400,
+      "vsync": false,
+      "audio_available": true,
+      "synthetic_input": true,
+      "ascension": false
+    },
+    "runs": [
+      {
+        "run": 1,
+        "combat_seconds": 30.000179,
+        "frames": 30885,
+        "median_ms": 0.901583,
+        "p95_ms": 1.57671,
+        "p99_ms": 1.99158,
+        "over_50ms": 0,
+        "rss_bytes": 164233216,
+        "audio_frames": 1441920,
+        "callback_seconds": 30.04,
+        "combat_minus_audio_s": -0.03982,
+        "max_ms": 12.2871,
+        "longest_over_50ms": 0
+      }
+    ],
+    "load": {
+      "event": "stress_load",
+      "chasers": 18,
+      "sentries": 3,
+      "hostile_projectiles": 32,
+      "environment_particles": 2000,
+      "updated_frames": 30887,
+      "rendered_frames": 30887,
+      "extra_chasers": 8,
+      "passed": true
+    },
+    "resumes": []
+  },
+  "real_time_benchmark_complete": false,
+  "human_playtest": "pending",
+  "performance_attempt": {
+    "case": "performance",
+    "synthetic_input": true,
+    "wall_seconds": 1050.032,
+    "binary_sha256": "9cc288835d4db60c8a44e063825e54d3fb85039c8065c1c3db5d53d69ab56a90",
+    "issues": [
+      "process exited 124",
+      "missing configuration or audio backend"
+    ],
+    "exit_code": 124,
+    "records": 0,
+    "observation": "No completed timing set. Desktop session lost focus with the screen locked. No values transferred from prior builds."
+  }
+}
